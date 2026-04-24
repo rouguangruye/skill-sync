@@ -33,6 +33,7 @@ func DetectInstalledAgents(cfg *config.Config) []string {
 func DetectProjectAgents(projectPath string, agents map[string]config.AgentConfig) []string {
 	var detected []string
 	seen := make(map[string]bool)
+	projectPath = config.ExpandPath(projectPath)
 	for name, agent := range agents {
 		agentDir := filepath.Join(projectPath, agent.ProjectPath)
 		parentDir := filepath.Dir(agentDir)
@@ -50,7 +51,7 @@ func ResolveProjectSkillsDir(projectPath string, agentName string, agents map[st
 	if !ok {
 		return ""
 	}
-	return filepath.Join(projectPath, agent.ProjectPath)
+	return filepath.Join(config.ExpandPath(projectPath), agent.ProjectPath)
 }
 
 func ScanSkillsInDir(dir string) ([]string, error) {

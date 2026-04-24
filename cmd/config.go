@@ -59,7 +59,7 @@ var configInitCmd = &cobra.Command{
 var (
 	addAgentName        string
 	addAgentProjectPath string
-	addAgentGlobalPath  string
+	addAgentPath        string
 )
 
 var configAddAgentCmd = &cobra.Command{
@@ -67,12 +67,12 @@ var configAddAgentCmd = &cobra.Command{
 	Short: "Add a custom agent to ~/.skills-cli/config.yaml",
 	Long: `Add or overwrite an agent entry under the agents map in the config file.
 
-Provide name and project-level skills path (relative to repo root). If --global-path
+Provide name and project-level skills path (relative to repo root). If --path
 is omitted, it defaults to ~/<project-path> (same pattern as built-in agents).
 
 Examples:
   skills-cli config add-agent my-tool .my-tool/skills
-  skills-cli config add-agent my-tool .my-tool/skills --global-path ~/.config/my-tool/skills`,
+  skills-cli config add-agent my-tool .my-tool/skills --path ~/.config/my-tool/skills`,
 	Args: cobra.MaximumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		name := addAgentName
@@ -96,12 +96,12 @@ Examples:
 		if proj == "" {
 			return fmt.Errorf("project skills path is required (second argument or --project-path), e.g. .cursor/skills")
 		}
-		global := addAgentGlobalPath
-		if global == "" {
-			global = config.DeriveDefaultGlobalPath(proj)
+		path := addAgentPath
+		if path == "" {
+			path = config.DeriveDefaultGlobalPath(proj)
 		}
-		if global == "" {
-			return fmt.Errorf("could not derive global path from %q; set --global-path explicitly", proj)
+		if path == "" {
+			return fmt.Errorf("could not derive path from %q; set --path explicitly", proj)
 		}
 
 		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
@@ -111,14 +111,14 @@ Examples:
 		}
 		cfg.AddAgent(name, config.AgentConfig{
 			ProjectPath: proj,
-			GlobalPath:  global,
+			Path:        path,
 		})
 		if err := cfg.Save(); err != nil {
 			return err
 		}
 		fmt.Println(okStyle.Render(fmt.Sprintf("✓ Agent %q added", name)))
-		fmt.Println(dimStyle.Render("  project_path: "+proj))
-		fmt.Println(dimStyle.Render("  global_path:  "+global))
+		fmt.Println(dimStyle.Render("  project_path:  "+proj))
+		fmt.Println(dimStyle.Render("  path:          "+path))
 		fmt.Println(dimStyle.Render("  "+config.ConfigPath()))
 		return nil
 	},
@@ -323,97 +323,6 @@ var configSetWatchDirCmd = &cobra.Command{
 	},
 }
 
-// config set-global
-var setGlobalAgent string
-var setGlobalSkills []string
-
-var configSetGlobalCmd = &cobra.Command{
-	Use:   "set-global <agent> [skills...]",
-	Short: "Set global skill subscription for an agent",
-	Long: `Set global skill subscription for an agent.
-Skills can be passed as arguments or via --skill flag.
-
-Examples:
-  skills-cli config set-global workbuddy QQ邮箱 obsidian daily-report-assistant
-  skills-cli config set-global workbuddy --skill QQ邮箱 --skill obsidian`,
-	Args: cobra.MinimumNArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		agentName := args[0]
-		skills := append(setGlobalSkills, args[1:]...)
-		if len(skills) == 0 {
-			return fmt.Errorf("at least one skill is required")
-		}
-
-		cfg, err := config.Load()
-		if err != nil {
-			return err
-		}
-		if _, ok := cfg.Agents[agentName]; !ok {
-			return fmt.Errorf("agent %q not found in config", agentName)
-		}
-
-		cfg.SetGlobalSubscription(agentName, skills)
-		if err := cfg.Save(); err != nil {
-			return err
-		}
-		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
-		fmt.Println(okStyle.Render(fmt.Sprintf("✓ Global subscription set for %q", agentName)))
-		fmt.Printf("    %s → %s\n", dimStyle.Render(agentName), agentStyle.Render(strings.Join(skills, ", ")))
-		return nil
-	},
-}
-
-// config remove-global
-var configRemoveGlobalCmd = &cobra.Command{
-	Use:   "remove-global <agent>",
-	Short: "Remove global skill subscription for an agent",
-	Args:  cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		cfg, err := config.Load()
-		if err != nil {
-			return err
-		}
-		cfg.RemoveGlobalSubscription(args[0])
-		if err := cfg.Save(); err != nil {
-			return err
-		}
-		fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("2")).Render(
-			fmt.Sprintf("✓ Global subscription removed for %q", args[0])))
-		return nil
-	},
-}
-
-// config list-global
-var configListGlobalCmd = &cobra.Command{
-	Use:   "list-global",
-	Short: "List global skill subscriptions",
-	RunE: func(cmd *cobra.Command, args []string) error {
-		cfg, err := config.Load()
-		if err != nil {
-			return err
-		}
-		if len(cfg.GlobalSubscriptions) == 0 {
-			fmt.Println(dimStyle.Render("No global subscriptions."))
-			fmt.Println(dimStyle.Render("Add with: skills-cli config set-global <agent> [skills...]"))
-			return nil
-		}
-
-		fmt.Println()
-		fmt.Println(titleStyle.Render(fmt.Sprintf("  %d global subscription(s)", len(cfg.GlobalSubscriptions))))
-		fmt.Println()
-
-		for agentName, skills := range cfg.GlobalSubscriptions {
-			if len(skills) > 0 {
-				fmt.Printf("  %s → %s\n", dimStyle.Render(agentName), agentStyle.Render(strings.Join(skills, ", ")))
-			} else {
-				fmt.Printf("  %s → %s\n", dimStyle.Render(agentName), dimStyle.Render("no skills"))
-			}
-		}
-		fmt.Println()
-		return nil
-	},
-}
-
 // config list-agents
 var configListAgentsCmd = &cobra.Command{
 	Use:   "list-agents",
@@ -437,10 +346,145 @@ var configListAgentsCmd = &cobra.Command{
 		for _, n := range names {
 			ag := cfg.Agents[n]
 			fmt.Printf("  %s\n", nameStyle.Render(n))
-			fmt.Printf("    project: %s\n", dimStyle.Render(ag.ProjectPath))
-			fmt.Printf("    global:  %s\n", dimStyle.Render(ag.GlobalPath))
+			fmt.Printf("    path:         %s\n", dimStyle.Render(ag.Path))
+			fmt.Printf("    project_path: %s\n", dimStyle.Render(ag.ProjectPath))
+			if len(ag.Subscriptions) > 0 {
+				fmt.Printf("    subscriptions: %s\n", agentStyle.Render(strings.Join(ag.Subscriptions, ", ")))
+			}
 		}
 		fmt.Println()
+		return nil
+	},
+}
+
+// config show-agent
+var configShowAgentCmd = &cobra.Command{
+	Use:   "show-agent <name>",
+	Short: "Show detailed info for a specific agent",
+	Long: `Show path configuration, subscriptions, and resolved skills for an agent.
+
+The resolved skills combine the agent's own subscriptions with project-level
+subscriptions (used as fallback when the agent has no explicit subscriptions).
+
+Examples:
+  skills-cli config show-agent workbuddy
+  skills-cli config show-agent cursor`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cfg, err := config.Load()
+		if err != nil {
+			return err
+		}
+		ag, ok := cfg.Agents[args[0]]
+		if !ok {
+			return fmt.Errorf("agent %q not found. Use 'skills-cli config list-agents' to see all agents", args[0])
+		}
+
+		nameStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("7")).Bold(true)
+		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+
+		fmt.Println()
+		fmt.Printf("  %s\n", nameStyle.Render(args[0]))
+		fmt.Printf("    path:          %s\n", dimStyle.Render(ag.Path))
+		fmt.Printf("    project_path:  %s\n", dimStyle.Render(ag.ProjectPath))
+
+		if len(ag.Subscriptions) > 0 {
+			fmt.Printf("    subscriptions: %s\n", agentStyle.Render(strings.Join(ag.Subscriptions, ", ")))
+		} else {
+			fmt.Printf("    subscriptions: %s\n", dimStyle.Render("(none)"))
+		}
+
+		// Show resolved skills
+		resolved := cfg.ResolveGlobalSkills(args[0])
+		if len(resolved) > 0 {
+			fmt.Printf("    resolved:      %s %s\n", okStyle.Render(fmt.Sprintf("%d skills", len(resolved))), dimStyle.Render("(subscriptions + project fallback)"))
+		} else {
+			fmt.Printf("    resolved:      %s\n", dimStyle.Render("0 skills"))
+		}
+		fmt.Println()
+		return nil
+	},
+}
+
+// config subscribe
+var subscribeSkillFlag []string
+
+var configSubscribeCmd = &cobra.Command{
+	Use:   "subscribe <agent> [skills...]",
+	Short: "Set skill subscriptions for an agent",
+	Long: `Set the skill subscription list for an agent. This determines which skills
+are synced to the agent's global directory during push.
+
+Skills can be passed as positional arguments or via --skill flag.
+
+Examples:
+  skills-cli config subscribe workbuddy QQ邮箱 obsidian daily-report-assistant
+  skills-cli config subscribe cursor --skill frontend-design --skill code-review`,
+	Args: cobra.MinimumNArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		agentName := args[0]
+		skills := append(subscribeSkillFlag, args[1:]...)
+		if len(skills) == 0 {
+			return fmt.Errorf("at least one skill is required")
+		}
+
+		cfg, err := config.Load()
+		if err != nil {
+			return err
+		}
+		ag, ok := cfg.Agents[agentName]
+		if !ok {
+			return fmt.Errorf("agent %q not found. Use 'skills-cli config add-agent' to add it first", agentName)
+		}
+
+		ag.Subscriptions = skills
+		cfg.Agents[agentName] = ag
+
+		if err := cfg.Save(); err != nil {
+			return err
+		}
+		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+		fmt.Println(okStyle.Render(fmt.Sprintf("✓ Subscriptions set for %q", agentName)))
+		fmt.Printf("    %s → %s\n", dimStyle.Render(agentName), agentStyle.Render(strings.Join(skills, ", ")))
+		return nil
+	},
+}
+
+// config unsubscribe
+var configUnsubscribeCmd = &cobra.Command{
+	Use:   "unsubscribe <agent>",
+	Short: "Remove skill subscriptions from an agent",
+	Long: `Clear the skill subscription list for an agent. After unsubscribing,
+the agent will rely on project-level subscriptions as fallback, or sync
+no skills if no project subscriptions exist.
+
+Examples:
+  skills-cli config unsubscribe cursor`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cfg, err := config.Load()
+		if err != nil {
+			return err
+		}
+		ag, ok := cfg.Agents[args[0]]
+		if !ok {
+			return fmt.Errorf("agent %q not found", args[0])
+		}
+
+		if len(ag.Subscriptions) == 0 {
+			fmt.Println(dimStyle.Render(fmt.Sprintf("Agent %q has no subscriptions to remove", args[0])))
+			return nil
+		}
+
+		ag.Subscriptions = nil
+		cfg.Agents[args[0]] = ag
+
+		if err := cfg.Save(); err != nil {
+			return err
+		}
+		okStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2"))
+		fmt.Println(okStyle.Render(fmt.Sprintf("✓ Subscriptions removed for %q", args[0])))
+		fmt.Println(dimStyle.Render("  (will fall back to project subscriptions if any)"))
 		return nil
 	},
 }
@@ -448,25 +492,25 @@ var configListAgentsCmd = &cobra.Command{
 func init() {
 	configAddAgentCmd.Flags().StringVar(&addAgentName, "name", "", "Agent name")
 	configAddAgentCmd.Flags().StringVar(&addAgentProjectPath, "project-path", "", "Project-level skills path")
-	configAddAgentCmd.Flags().StringVar(&addAgentGlobalPath, "global-path", "", "Global skills path")
+	configAddAgentCmd.Flags().StringVar(&addAgentPath, "path", "", "Global skills path")
 
 	configAddProjectCmd.Flags().StringSliceVar(&addProjectAgentSkills, "subscription", nil, "Agent skill subscriptions in \"agent=skill1+skill2\" format (required)")
 
-	configSetGlobalCmd.Flags().StringSliceVar(&setGlobalSkills, "skill", nil, "Skill(s) to subscribe")
-
 	configSetSyncCmd.Flags().StringSliceVar(&setSyncAgents, "agents", nil, "Default agent(s) for sync")
+
+	configSubscribeCmd.Flags().StringSliceVar(&subscribeSkillFlag, "skill", nil, "Skill(s) to subscribe")
 
 	configCmd.AddCommand(configShowCmd)
 	configCmd.AddCommand(configInitCmd)
 	configCmd.AddCommand(configAddAgentCmd)
 	configCmd.AddCommand(configRemoveAgentCmd)
+	configCmd.AddCommand(configShowAgentCmd)
+	configCmd.AddCommand(configSubscribeCmd)
+	configCmd.AddCommand(configUnsubscribeCmd)
 	configCmd.AddCommand(configAddProjectCmd)
 	configCmd.AddCommand(configRemoveProjectCmd)
 	configCmd.AddCommand(configListProjectsCmd)
 	configCmd.AddCommand(configListAgentsCmd)
 	configCmd.AddCommand(configSetSyncCmd)
 	configCmd.AddCommand(configSetWatchDirCmd)
-	configCmd.AddCommand(configSetGlobalCmd)
-	configCmd.AddCommand(configRemoveGlobalCmd)
-	configCmd.AddCommand(configListGlobalCmd)
 }

@@ -66,16 +66,20 @@ var rootCmd = &cobra.Command{
 }
 
 func Execute() {
-	rootCmd.InitDefaultVersionFlag()
-	if f := rootCmd.Flags().Lookup("version"); f != nil {
-		f.Shorthand = "v"
-	}
 	if err := config.EnsureDirs(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 	}
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}
+}
+
+var versionCmd = &cobra.Command{
+	Use:   "version",
+	Short: "Print the version number",
+	Run: func(cmd *cobra.Command, args []string) {
+		fmt.Println(Version)
+	},
 }
 
 func init() {
@@ -91,4 +95,5 @@ func init() {
 	rootCmd.AddCommand(removeCmd)
 	rootCmd.AddCommand(watchCmd)
 	rootCmd.AddCommand(configCmd)
+	rootCmd.AddCommand(versionCmd)
 }

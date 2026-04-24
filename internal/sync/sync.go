@@ -66,7 +66,7 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 
 	if len(projectPaths) > 0 {
 		for _, projPath := range projectPaths {
-			absPath, _ := filepath.Abs(projPath)
+			absPath, _ := filepath.Abs(config.ExpandPath(projPath))
 			// Find matching project config for subscriptions
 			var projCfg *config.ProjectConfig
 			for i := range cfg.Projects {
@@ -150,6 +150,9 @@ func Pull(targets []SyncTarget, opts SyncOptions) error {
 		}
 
 		skillNames = filterSkills(skillNames, t.Skills, opts.Skills)
+		if len(skillNames) == 0 {
+			continue
+		}
 
 		label := t.AgentName
 		if t.Scope == "project" {
@@ -222,11 +225,23 @@ func Push(targets []SyncTarget, opts SyncOptions) error {
 			label = fmt.Sprintf("%s @ %s", t.AgentName, agent.ShortenPath(t.Project))
 		}
 		if !dirExists(t.Dir) {
-			fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: directory does not exist (%s)", label, t.Dir)))
-			continue
+			if t.Scope == "project" {
+				if err := os.MkdirAll(t.Dir, 0o755); err != nil {
+					fmt.Println(errorStyle.Render(fmt.Sprintf("  Skipping %s: failed to create directory %s: %v", label, t.Dir, err)))
+					continue
+				}
+				fmt.Println(dimStyle.Render(fmt.Sprintf("  Created directory: %s", agent.ShortenPath(t.Dir))))
+			} else {
+				fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: directory does not exist (%s)", label, t.Dir)))
+				continue
+			}
 		}
 
 		filtered := filterSkills(skillNames, t.Skills, opts.Skills)
+		if len(filtered) == 0 {
+			fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: no skills to push (no subscription or filter)", label)))
+			continue
+		}
 
 		fmt.Println(infoStyle.Render(fmt.Sprintf("  Pushing to %s (%d skills)", label, len(filtered))))
 
@@ -280,16 +295,22 @@ func Push(targets []SyncTarget, opts SyncOptions) error {
 
 // resolveAgentName returns the exact key in agents that matches name, trying
 // exact match first, then prefix match (e.g. "claude" → "claude-code").
+// If multiple agents match the prefix, it returns empty string (ambiguous).
 func resolveAgentName(name string, agents map[string]config.AgentConfig) string {
 	if _, ok := agents[name]; ok {
 		return name
 	}
+	var match string
 	for key := range agents {
 		if strings.HasPrefix(key, name) {
-			return key
+			if match != "" {
+				// Ambiguous: multiple agents match the prefix
+				return ""
+			}
+			match = key
 		}
 	}
-	return ""
+	return match
 }
 
 // filterSkills applies skill filtering with priority: cliFilter > subscription.

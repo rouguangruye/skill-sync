@@ -41,8 +41,9 @@ func ValidWatchDirections() []string {
 }
 
 type AgentConfig struct {
-	ProjectPath string `yaml:"project_path" json:"project_path"`
-	GlobalPath  string `yaml:"global_path" json:"global_path"`
+	Path          string   `yaml:"path" json:"path"`
+	ProjectPath   string   `yaml:"project_path" json:"project_path"`
+	Subscriptions []string `yaml:"subscriptions" json:"subscriptions"`
 }
 
 type ProjectConfig struct {
@@ -60,10 +61,9 @@ type WatchConfig struct {
 }
 
 type Config struct {
-	Agents              map[string]AgentConfig `yaml:"agents" json:"agents"`
-	Projects            []ProjectConfig        `yaml:"projects,omitempty" json:"projects,omitempty"`
-	GlobalSubscriptions map[string][]string     `yaml:"global_subscriptions" json:"global_subscriptions"` // agent -> skills
-	Sync                SyncConfig             `yaml:"sync" json:"sync"`
+	Agents     map[string]AgentConfig `yaml:"agents" json:"agents"`
+	Projects   []ProjectConfig        `yaml:"projects,omitempty" json:"projects,omitempty"`
+	Sync       SyncConfig             `yaml:"sync" json:"sync"`
 }
 
 type SkillLockEntry struct {
@@ -103,7 +103,7 @@ func LockPath() string {
 	return filepath.Join(AppHome(), LockFile)
 }
 
-func expandPath(p string) string {
+func ExpandPath(p string) string {
 	if len(p) > 1 && p[:2] == "~/" {
 		home, _ := os.UserHomeDir()
 		return filepath.Join(home, p[2:])
@@ -111,8 +111,11 @@ func expandPath(p string) string {
 	return p
 }
 
+// expandPath is the unexported alias for backward compatibility within the package.
+func expandPath(p string) string { return ExpandPath(p) }
+
 func ResolveGlobalPath(agent AgentConfig) string {
-	return expandPath(agent.GlobalPath)
+	return expandPath(agent.Path)
 }
 
 // DeriveDefaultGlobalPath maps a project-relative skills dir to the usual home path,
@@ -130,49 +133,49 @@ func DeriveDefaultGlobalPath(projectPath string) string {
 func DefaultAgents() map[string]AgentConfig {
 	home := "~"
 	return map[string]AgentConfig{
-		"amp":            {ProjectPath: ".agents/skills", GlobalPath: home + "/.config/agents/skills"},
-		"antigravity":    {ProjectPath: ".agents/skills", GlobalPath: home + "/.gemini/antigravity/skills"},
-		"augment":        {ProjectPath: ".augment/skills", GlobalPath: home + "/.augment/skills"},
-		"claude-code":    {ProjectPath: ".claude/skills", GlobalPath: home + "/.claude/skills"},
-		"openclaw":       {ProjectPath: "skills", GlobalPath: home + "/.openclaw/skills"},
-		"cline":          {ProjectPath: ".agents/skills", GlobalPath: home + "/.agents/skills"},
-		"codebuddy":      {ProjectPath: ".codebuddy/skills", GlobalPath: home + "/.codebuddy/skills"},
-		"codex":          {ProjectPath: ".agents/skills", GlobalPath: home + "/.codex/skills"},
-		"command-code":   {ProjectPath: ".commandcode/skills", GlobalPath: home + "/.commandcode/skills"},
-		"continue":       {ProjectPath: ".continue/skills", GlobalPath: home + "/.continue/skills"},
-		"cortex":         {ProjectPath: ".cortex/skills", GlobalPath: home + "/.snowflake/cortex/skills"},
-		"crush":          {ProjectPath: ".crush/skills", GlobalPath: home + "/.config/crush/skills"},
-		"cursor":         {ProjectPath: ".cursor/skills", GlobalPath: home + "/.cursor/skills"},
-		"deepagents":     {ProjectPath: ".agents/skills", GlobalPath: home + "/.deepagents/agent/skills"},
-		"droid":          {ProjectPath: ".factory/skills", GlobalPath: home + "/.factory/skills"},
-		"firebender":     {ProjectPath: ".agents/skills", GlobalPath: home + "/.firebender/skills"},
-		"gemini-cli":     {ProjectPath: ".agents/skills", GlobalPath: home + "/.gemini/skills"},
-		"github-copilot": {ProjectPath: ".agents/skills", GlobalPath: home + "/.copilot/skills"},
-		"goose":          {ProjectPath: ".goose/skills", GlobalPath: home + "/.config/goose/skills"},
-		"junie":          {ProjectPath: ".junie/skills", GlobalPath: home + "/.junie/skills"},
-		"iflow-cli":      {ProjectPath: ".iflow/skills", GlobalPath: home + "/.iflow/skills"},
-		"kilo":           {ProjectPath: ".kilocode/skills", GlobalPath: home + "/.kilocode/skills"},
-		"kimi-cli":       {ProjectPath: ".agents/skills", GlobalPath: home + "/.config/agents/skills"},
-		"kiro-cli":       {ProjectPath: ".kiro/skills", GlobalPath: home + "/.kiro/skills"},
-		"kode":           {ProjectPath: ".kode/skills", GlobalPath: home + "/.kode/skills"},
-		"mcpjam":         {ProjectPath: ".mcpjam/skills", GlobalPath: home + "/.mcpjam/skills"},
-		"mistral-vibe":   {ProjectPath: ".vibe/skills", GlobalPath: home + "/.vibe/skills"},
-		"mux":            {ProjectPath: ".mux/skills", GlobalPath: home + "/.mux/skills"},
-		"opencode":       {ProjectPath: ".agents/skills", GlobalPath: home + "/.config/opencode/skills"},
-		"openhands":      {ProjectPath: ".openhands/skills", GlobalPath: home + "/.openhands/skills"},
-		"pi":             {ProjectPath: ".pi/skills", GlobalPath: home + "/.pi/agent/skills"},
-		"qoder":          {ProjectPath: ".qoder/skills", GlobalPath: home + "/.qoder/skills"},
-		"qwen-code":      {ProjectPath: ".qwen/skills", GlobalPath: home + "/.qwen/skills"},
-		"replit":         {ProjectPath: ".agents/skills", GlobalPath: home + "/.config/agents/skills"},
-		"roo":            {ProjectPath: ".roo/skills", GlobalPath: home + "/.roo/skills"},
-		"trae":           {ProjectPath: ".trae/skills", GlobalPath: home + "/.trae/skills"},
-		"trae-cn":        {ProjectPath: ".trae/skills", GlobalPath: home + "/.trae-cn/skills"},
-		"warp":           {ProjectPath: ".agents/skills", GlobalPath: home + "/.agents/skills"},
-		"windsurf":       {ProjectPath: ".windsurf/skills", GlobalPath: home + "/.codeium/windsurf/skills"},
-		"zencoder":       {ProjectPath: ".zencoder/skills", GlobalPath: home + "/.zencoder/skills"},
-		"neovate":        {ProjectPath: ".neovate/skills", GlobalPath: home + "/.neovate/skills"},
-		"pochi":          {ProjectPath: ".pochi/skills", GlobalPath: home + "/.pochi/skills"},
-		"adal":           {ProjectPath: ".adal/skills", GlobalPath: home + "/.adal/skills"},
+		"amp":            {ProjectPath: ".agents/skills", Path: home + "/.config/agents/skills"},
+		"antigravity":    {ProjectPath: ".agents/skills", Path: home + "/.gemini/antigravity/skills"},
+		"augment":        {ProjectPath: ".augment/skills", Path: home + "/.augment/skills"},
+		"claude-code":    {ProjectPath: ".claude/skills", Path: home + "/.claude/skills"},
+		"openclaw":       {ProjectPath: "skills", Path: home + "/.openclaw/skills"},
+		"cline":          {ProjectPath: ".agents/skills", Path: home + "/.agents/skills"},
+		"codebuddy":      {ProjectPath: ".codebuddy/skills", Path: home + "/.codebuddy/skills"},
+		"codex":          {ProjectPath: ".agents/skills", Path: home + "/.codex/skills"},
+		"command-code":   {ProjectPath: ".commandcode/skills", Path: home + "/.commandcode/skills"},
+		"continue":       {ProjectPath: ".continue/skills", Path: home + "/.continue/skills"},
+		"cortex":         {ProjectPath: ".cortex/skills", Path: home + "/.snowflake/cortex/skills"},
+		"crush":          {ProjectPath: ".crush/skills", Path: home + "/.config/crush/skills"},
+		"cursor":         {ProjectPath: ".cursor/skills", Path: home + "/.cursor/skills"},
+		"deepagents":     {ProjectPath: ".agents/skills", Path: home + "/.deepagents/agent/skills"},
+		"droid":          {ProjectPath: ".factory/skills", Path: home + "/.factory/skills"},
+		"firebender":     {ProjectPath: ".agents/skills", Path: home + "/.firebender/skills"},
+		"gemini-cli":     {ProjectPath: ".agents/skills", Path: home + "/.gemini/skills"},
+		"github-copilot": {ProjectPath: ".agents/skills", Path: home + "/.copilot/skills"},
+		"goose":          {ProjectPath: ".goose/skills", Path: home + "/.config/goose/skills"},
+		"junie":          {ProjectPath: ".junie/skills", Path: home + "/.junie/skills"},
+		"iflow-cli":      {ProjectPath: ".iflow/skills", Path: home + "/.iflow/skills"},
+		"kilo":           {ProjectPath: ".kilocode/skills", Path: home + "/.kilocode/skills"},
+		"kimi-cli":       {ProjectPath: ".agents/skills", Path: home + "/.config/agents/skills"},
+		"kiro-cli":       {ProjectPath: ".kiro/skills", Path: home + "/.kiro/skills"},
+		"kode":           {ProjectPath: ".kode/skills", Path: home + "/.kode/skills"},
+		"mcpjam":         {ProjectPath: ".mcpjam/skills", Path: home + "/.mcpjam/skills"},
+		"mistral-vibe":   {ProjectPath: ".vibe/skills", Path: home + "/.vibe/skills"},
+		"mux":            {ProjectPath: ".mux/skills", Path: home + "/.mux/skills"},
+		"opencode":       {ProjectPath: ".agents/skills", Path: home + "/.config/opencode/skills"},
+		"openhands":      {ProjectPath: ".openhands/skills", Path: home + "/.openhands/skills"},
+		"pi":             {ProjectPath: ".pi/skills", Path: home + "/.pi/agent/skills"},
+		"qoder":          {ProjectPath: ".qoder/skills", Path: home + "/.qoder/skills"},
+		"qwen-code":      {ProjectPath: ".qwen/skills", Path: home + "/.qwen/skills"},
+		"replit":         {ProjectPath: ".agents/skills", Path: home + "/.config/agents/skills"},
+		"roo":            {ProjectPath: ".roo/skills", Path: home + "/.roo/skills"},
+		"trae":           {ProjectPath: ".trae/skills", Path: home + "/.trae/skills"},
+		"trae-cn":        {ProjectPath: ".trae/skills", Path: home + "/.trae-cn/skills"},
+		"warp":           {ProjectPath: ".agents/skills", Path: home + "/.agents/skills"},
+		"windsurf":       {ProjectPath: ".windsurf/skills", Path: home + "/.codeium/windsurf/skills"},
+		"zencoder":       {ProjectPath: ".zencoder/skills", Path: home + "/.zencoder/skills"},
+		"neovate":        {ProjectPath: ".neovate/skills", Path: home + "/.neovate/skills"},
+		"pochi":          {ProjectPath: ".pochi/skills", Path: home + "/.pochi/skills"},
+		"adal":           {ProjectPath: ".adal/skills", Path: home + "/.adal/skills"},
 	}
 }
 
@@ -229,6 +232,9 @@ func Reload() (*Config, error) {
 		return nil, err
 	}
 	instance = cfg
+	// Reset once so subsequent Get() calls will use the new instance.
+	// Note: this is not safe for concurrent use with Get(); callers should
+	// ensure Reload and Get are not called concurrently.
 	once = sync.Once{}
 	return cfg, nil
 }
@@ -246,6 +252,7 @@ func (c *Config) Save() error {
 }
 
 func (c *Config) AddProject(path string, subscriptions map[string][]string) {
+	path = ExpandPath(path)
 	absPath, err := filepath.Abs(path)
 	if err != nil {
 		absPath = path
@@ -279,30 +286,18 @@ func (p *ProjectConfig) AllProjectAgents() []string {
 	return names
 }
 
-// ResolveGlobalSkills returns the global subscription for a given agent.
+// ResolveGlobalSkills returns the subscription list for a given agent's global sync.
+// Only agent.Subscriptions is used; project subscriptions are for project-level sync only.
 func (c *Config) ResolveGlobalSkills(agentName string) []string {
-	if c.GlobalSubscriptions == nil {
+	ag, ok := c.Agents[agentName]
+	if !ok {
 		return nil
 	}
-	return c.GlobalSubscriptions[agentName]
-}
-
-// SetGlobalSubscription sets or updates a global skill subscription for an agent.
-func (c *Config) SetGlobalSubscription(agentName string, skills []string) {
-	if c.GlobalSubscriptions == nil {
-		c.GlobalSubscriptions = make(map[string][]string)
-	}
-	c.GlobalSubscriptions[agentName] = skills
-}
-
-// RemoveGlobalSubscription removes the global subscription for an agent.
-func (c *Config) RemoveGlobalSubscription(agentName string) {
-	if c.GlobalSubscriptions != nil {
-		delete(c.GlobalSubscriptions, agentName)
-	}
+	return ag.Subscriptions
 }
 
 func (c *Config) RemoveProject(path string) bool {
+	path = ExpandPath(path)
 	absPath, err := filepath.Abs(path)
 	if err != nil {
 		absPath = path

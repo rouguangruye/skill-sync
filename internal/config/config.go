@@ -46,8 +46,8 @@ type AgentConfig struct {
 }
 
 type ProjectConfig struct {
-	Path   string   `yaml:"path" json:"path"`
-	Agents []string `yaml:"agents,omitempty" json:"agents,omitempty"`
+	Path          string              `yaml:"path" json:"path"`
+	Subscriptions map[string][]string `yaml:"subscriptions" json:"subscriptions"` // agent -> skills
 }
 
 type SyncConfig struct {
@@ -60,9 +60,10 @@ type WatchConfig struct {
 }
 
 type Config struct {
-	Agents   map[string]AgentConfig `yaml:"agents" json:"agents"`
-	Projects []ProjectConfig        `yaml:"projects,omitempty" json:"projects,omitempty"`
-	Sync     SyncConfig             `yaml:"sync" json:"sync"`
+	Agents              map[string]AgentConfig `yaml:"agents" json:"agents"`
+	Projects            []ProjectConfig        `yaml:"projects,omitempty" json:"projects,omitempty"`
+	GlobalSubscriptions map[string][]string     `yaml:"global_subscriptions" json:"global_subscriptions"` // agent -> skills
+	Sync                SyncConfig             `yaml:"sync" json:"sync"`
 }
 
 type SkillLockEntry struct {
@@ -244,18 +245,61 @@ func (c *Config) Save() error {
 	return os.WriteFile(ConfigPath(), data, 0o644)
 }
 
-func (c *Config) AddProject(path string, agents []string) {
+func (c *Config) AddProject(path string, subscriptions map[string][]string) {
 	absPath, err := filepath.Abs(path)
 	if err != nil {
 		absPath = path
 	}
 	for i, p := range c.Projects {
 		if p.Path == absPath {
-			c.Projects[i].Agents = agents
+			c.Projects[i].Subscriptions = subscriptions
 			return
 		}
 	}
-	c.Projects = append(c.Projects, ProjectConfig{Path: absPath, Agents: agents})
+	c.Projects = append(c.Projects, ProjectConfig{Path: absPath, Subscriptions: subscriptions})
+}
+
+// ResolveProjectSkills returns the skill subscription for a given agent in a project.
+func (p *ProjectConfig) ResolveProjectSkills(agentName string) []string {
+	if p.Subscriptions == nil {
+		return nil
+	}
+	return p.Subscriptions[agentName]
+}
+
+// AllProjectAgents returns all agent names in this project.
+func (p *ProjectConfig) AllProjectAgents() []string {
+	if p.Subscriptions == nil {
+		return nil
+	}
+	names := make([]string, 0, len(p.Subscriptions))
+	for name := range p.Subscriptions {
+		names = append(names, name)
+	}
+	return names
+}
+
+// ResolveGlobalSkills returns the global subscription for a given agent.
+func (c *Config) ResolveGlobalSkills(agentName string) []string {
+	if c.GlobalSubscriptions == nil {
+		return nil
+	}
+	return c.GlobalSubscriptions[agentName]
+}
+
+// SetGlobalSubscription sets or updates a global skill subscription for an agent.
+func (c *Config) SetGlobalSubscription(agentName string, skills []string) {
+	if c.GlobalSubscriptions == nil {
+		c.GlobalSubscriptions = make(map[string][]string)
+	}
+	c.GlobalSubscriptions[agentName] = skills
+}
+
+// RemoveGlobalSubscription removes the global subscription for an agent.
+func (c *Config) RemoveGlobalSubscription(agentName string) {
+	if c.GlobalSubscriptions != nil {
+		delete(c.GlobalSubscriptions, agentName)
+	}
 }
 
 func (c *Config) RemoveProject(path string) bool {

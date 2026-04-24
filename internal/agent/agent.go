@@ -127,10 +127,7 @@ func ListGlobalSkills(cfg *config.Config) ([]SkillInfo, error) {
 func ListProjectSkills(cfg *config.Config) ([]SkillInfo, error) {
 	var result []SkillInfo
 	for _, proj := range cfg.Projects {
-		agents := proj.Agents
-		if len(agents) == 0 {
-			agents = DetectProjectAgents(proj.Path, cfg.Agents)
-		}
+		agents := proj.AllProjectAgents()
 		for _, agentName := range agents {
 			dir := ResolveProjectSkillsDir(proj.Path, agentName, cfg.Agents)
 			if dir == "" {

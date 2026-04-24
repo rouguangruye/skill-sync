@@ -14,6 +14,7 @@ var (
 	pushAll     bool
 	pushForce   bool
 	pushDiff    bool
+	pushSkills  []string
 )
 
 var pushCmd = &cobra.Command{
@@ -23,7 +24,10 @@ var pushCmd = &cobra.Command{
 global agent directories and/or project-level agent directories.
 
 Agent names can be passed as positional arguments (e.g. push claude cursor)
-or via the --agent flag. Both are merged when provided together.`,
+or via the --agent flag. Both are merged when provided together.
+
+Use --skill to push only specific skills (overrides subscription).
+Without --skill, only subscribed skills are pushed.`,
 	RunE: runPush,
 }
 
@@ -33,6 +37,7 @@ func init() {
 	pushCmd.Flags().BoolVar(&pushAll, "all", false, "Push to all registered projects and global agents")
 	pushCmd.Flags().BoolVar(&pushForce, "force", false, "Skip conflict prompts, overwrite directly")
 	pushCmd.Flags().BoolVar(&pushDiff, "diff", false, "Show diff only, do not sync (dry-run)")
+	pushCmd.Flags().StringSliceVarP(&pushSkills, "skill", "s", nil, "Skill(s) to push (overrides subscription)")
 }
 
 func runPush(cmd *cobra.Command, args []string) error {
@@ -58,5 +63,6 @@ func runPush(cmd *cobra.Command, args []string) error {
 	return syncer.Push(targets, syncer.SyncOptions{
 		Force:    pushForce,
 		DiffOnly: pushDiff,
+		Skills:   pushSkills,
 	})
 }

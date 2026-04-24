@@ -24,13 +24,15 @@ var (
 type SyncTarget struct {
 	AgentName string
 	Dir       string
-	Scope     string // "global" or "project"
-	Project   string // project path if scope is "project"
+	Scope     string   // "global" or "project"
+	Project   string   // project path if scope is "project"
+	Skills    []string // subscribed skills (empty = nothing to sync)
 }
 
 type SyncOptions struct {
-	Force   bool
+	Force    bool
 	DiffOnly bool
+	Skills   []string // CLI-level skill filter, overrides subscription
 }
 
 func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []string, all bool) []SyncTarget {
@@ -39,17 +41,23 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 	if all {
 		for name, ag := range cfg.Agents {
 			globalDir := config.ResolveGlobalPath(ag)
-			targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global"})
+			targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global", Skills: cfg.ResolveGlobalSkills(name)})
 		}
 		for _, proj := range cfg.Projects {
-			agents := proj.Agents
+			agents := proj.AllProjectAgents()
 			if len(agents) == 0 {
 				agents = agent.DetectProjectAgents(proj.Path, cfg.Agents)
 			}
 			for _, agName := range agents {
 				dir := agent.ResolveProjectSkillsDir(proj.Path, agName, cfg.Agents)
 				if dir != "" {
-					targets = append(targets, SyncTarget{AgentName: agName, Dir: dir, Scope: "project", Project: proj.Path})
+					targets = append(targets, SyncTarget{
+						AgentName: agName,
+						Dir:       dir,
+						Scope:     "project",
+						Project:   proj.Path,
+						Skills:    proj.ResolveProjectSkills(agName),
+					})
 				}
 			}
 		}
@@ -59,14 +67,38 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 	if len(projectPaths) > 0 {
 		for _, projPath := range projectPaths {
 			absPath, _ := filepath.Abs(projPath)
+			// Find matching project config for subscriptions
+			var projCfg *config.ProjectConfig
+			for i := range cfg.Projects {
+				if cfg.Projects[i].Path == absPath {
+					projCfg = &cfg.Projects[i]
+					break
+				}
+			}
+
 			agentsToUse := agentNames
 			if len(agentsToUse) == 0 {
-				agentsToUse = agent.DetectProjectAgents(absPath, cfg.Agents)
+				if projCfg != nil {
+					agentsToUse = projCfg.AllProjectAgents()
+				}
+				if len(agentsToUse) == 0 {
+					agentsToUse = agent.DetectProjectAgents(absPath, cfg.Agents)
+				}
 			}
 			for _, agName := range agentsToUse {
 				dir := agent.ResolveProjectSkillsDir(absPath, agName, cfg.Agents)
 				if dir != "" {
-					targets = append(targets, SyncTarget{AgentName: agName, Dir: dir, Scope: "project", Project: absPath})
+					var skills []string
+					if projCfg != nil {
+						skills = projCfg.ResolveProjectSkills(agName)
+					}
+					targets = append(targets, SyncTarget{
+						AgentName: agName,
+						Dir:       dir,
+						Scope:     "project",
+						Project:   absPath,
+						Skills:    skills,
+					})
 				}
 			}
 		}
@@ -82,7 +114,7 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 			}
 			ag := cfg.Agents[resolved]
 			globalDir := config.ResolveGlobalPath(ag)
-			targets = append(targets, SyncTarget{AgentName: resolved, Dir: globalDir, Scope: "global"})
+			targets = append(targets, SyncTarget{AgentName: resolved, Dir: globalDir, Scope: "global", Skills: cfg.ResolveGlobalSkills(resolved)})
 		}
 		return targets
 	}
@@ -94,7 +126,7 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 				continue
 			}
 			globalDir := config.ResolveGlobalPath(ag)
-			targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global"})
+			targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global", Skills: cfg.ResolveGlobalSkills(name)})
 		}
 	}
 
@@ -116,6 +148,8 @@ func Pull(targets []SyncTarget, opts SyncOptions) error {
 		if len(skillNames) == 0 {
 			continue
 		}
+
+		skillNames = filterSkills(skillNames, t.Skills, opts.Skills)
 
 		label := t.AgentName
 		if t.Scope == "project" {
@@ -192,9 +226,11 @@ func Push(targets []SyncTarget, opts SyncOptions) error {
 			continue
 		}
 
-		fmt.Println(infoStyle.Render(fmt.Sprintf("  Pushing to %s (%d skills)", label, len(skillNames))))
+		filtered := filterSkills(skillNames, t.Skills, opts.Skills)
 
-		for _, name := range skillNames {
+		fmt.Println(infoStyle.Render(fmt.Sprintf("  Pushing to %s (%d skills)", label, len(filtered))))
+
+		for _, name := range filtered {
 			srcDir := filepath.Join(centralDir, name)
 			dstDir := filepath.Join(t.Dir, name)
 
@@ -254,6 +290,32 @@ func resolveAgentName(name string, agents map[string]config.AgentConfig) string 
 		}
 	}
 	return ""
+}
+
+// filterSkills applies skill filtering with priority: cliFilter > subscription.
+// - If cliFilter is set, only skills matching it are kept.
+// - Else if subscription is set, only skills matching it are kept.
+// - If neither is set (no subscription), returns empty — nothing to sync.
+func filterSkills(allSkills, subscription, cliFilter []string) []string {
+	filter := cliFilter
+	if len(filter) == 0 {
+		filter = subscription
+	}
+	if len(filter) == 0 {
+		// No subscription and no CLI filter: nothing to sync
+		return nil
+	}
+	filterSet := make(map[string]bool, len(filter))
+	for _, s := range filter {
+		filterSet[s] = true
+	}
+	var result []string
+	for _, s := range allSkills {
+		if filterSet[s] {
+			result = append(result, s)
+		}
+	}
+	return result
 }
 
 func promptConflict(skillName string) (string, error) {

@@ -113,10 +113,7 @@ func (w *Watcher) agentDirs() []string {
 	}
 
 	for _, proj := range w.cfg.Projects {
-		agents := proj.Agents
-		if len(agents) == 0 {
-			agents = agent.DetectProjectAgents(proj.Path, w.cfg.Agents)
-		}
+		agents := proj.AllProjectAgents()
 		for _, agName := range agents {
 			dir := agent.ResolveProjectSkillsDir(proj.Path, agName, w.cfg.Agents)
 			if dir != "" && !seen[dir] {
@@ -224,10 +221,7 @@ func (w *Watcher) pushAll() {
 		w.syncSkillsTo(centralDir, dir, skillNames)
 	}
 	for _, proj := range w.cfg.Projects {
-		agents := proj.Agents
-		if len(agents) == 0 {
-			agents = agent.DetectProjectAgents(proj.Path, w.cfg.Agents)
-		}
+		agents := proj.AllProjectAgents()
 		for _, agName := range agents {
 			dir := agent.ResolveProjectSkillsDir(proj.Path, agName, w.cfg.Agents)
 			if dir != "" {

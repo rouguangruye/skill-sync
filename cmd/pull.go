@@ -14,13 +14,17 @@ var (
 	pullAll     bool
 	pullForce   bool
 	pullDiff    bool
+	pullSkills  []string
 )
 
 var pullCmd = &cobra.Command{
 	Use:   "pull",
 	Short: "Pull skills from agent directories to central store",
 	Long: `Pull skills from global agent directories and/or project-level agent directories
-into the central skills store (~/.skills-cli/skills/).`,
+into the central skills store (~/.skills-cli/skills/).
+
+Use --skill to pull only specific skills (overrides subscription).
+Without --skill, only subscribed skills are pulled.`,
 	RunE: runPull,
 }
 
@@ -30,6 +34,7 @@ func init() {
 	pullCmd.Flags().BoolVar(&pullAll, "all", false, "Pull from all registered projects and global agents")
 	pullCmd.Flags().BoolVar(&pullForce, "force", false, "Skip conflict prompts, overwrite directly")
 	pullCmd.Flags().BoolVar(&pullDiff, "diff", false, "Show diff only, do not sync (dry-run)")
+	pullCmd.Flags().StringSliceVarP(&pullSkills, "skill", "s", nil, "Skill(s) to pull (overrides subscription)")
 }
 
 func runPull(cmd *cobra.Command, args []string) error {
@@ -54,5 +59,6 @@ func runPull(cmd *cobra.Command, args []string) error {
 	return syncer.Pull(targets, syncer.SyncOptions{
 		Force:    pullForce,
 		DiffOnly: pullDiff,
+		Skills:   pullSkills,
 	})
 }

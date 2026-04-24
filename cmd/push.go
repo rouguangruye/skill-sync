@@ -47,11 +47,10 @@ func runPush(cmd *cobra.Command, args []string) error {
 	}
 
 	agents := append(pushAgent, args...)
-	targets := syncer.ResolveTargets(cfg, agents, pushProject, pushAll)
+	targets := syncer.ResolveTargets(cfg, agents, pushProject, pushAll, false)
 	if len(targets) == 0 {
 		fmt.Println(dimStyle.Render("No targets to push to."))
 		fmt.Println(dimStyle.Render("Use --agent, --project, or --all to specify destinations."))
-		fmt.Println(dimStyle.Render("Or configure default_agents in: ") + textStyle.Render(config.ConfigPath()))
 		return nil
 	}
 

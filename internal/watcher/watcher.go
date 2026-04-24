@@ -216,28 +216,73 @@ func (w *Watcher) pushAll() {
 	centralDir := config.SkillsHome()
 	skillNames, _ := agent.ScanSkillsInDir(centralDir)
 
-	for _, ag := range w.cfg.Agents {
+	for name, ag := range w.cfg.Agents {
 		dir := config.ResolveGlobalPath(ag)
-		w.syncSkillsTo(centralDir, dir, skillNames)
+		subscribed := w.cfg.ResolveGlobalSkills(name)
+		filtered := filterSkills(skillNames, subscribed)
+		if len(filtered) == 0 {
+			continue
+		}
+		w.syncSkillsTo(centralDir, dir, filtered)
 	}
 	for _, proj := range w.cfg.Projects {
 		agents := proj.AllProjectAgents()
 		for _, agName := range agents {
 			dir := agent.ResolveProjectSkillsDir(proj.Path, agName, w.cfg.Agents)
-			if dir != "" {
-				w.syncSkillsTo(centralDir, dir, skillNames)
+			if dir == "" {
+				continue
 			}
+			subscribed := proj.ResolveProjectSkills(agName)
+			filtered := filterSkills(skillNames, subscribed)
+			if len(filtered) == 0 {
+				continue
+			}
+			w.syncSkillsTo(centralDir, dir, filtered)
 		}
 	}
 }
 
 func (w *Watcher) pullAll() {
 	centralDir := config.SkillsHome()
-	allDirs := w.agentDirs()
-	for _, dir := range allDirs {
+	for _, ag := range w.cfg.Agents {
+		dir := config.ResolveGlobalPath(ag)
 		skillNames, _ := agent.ScanSkillsInDir(dir)
+		if len(skillNames) == 0 {
+			continue
+		}
 		w.syncSkillsTo(dir, centralDir, skillNames)
 	}
+	for _, proj := range w.cfg.Projects {
+		agents := proj.AllProjectAgents()
+		for _, agName := range agents {
+			dir := agent.ResolveProjectSkillsDir(proj.Path, agName, w.cfg.Agents)
+			if dir == "" {
+				continue
+			}
+			skillNames, _ := agent.ScanSkillsInDir(dir)
+			if len(skillNames) == 0 {
+				continue
+			}
+			w.syncSkillsTo(dir, centralDir, skillNames)
+		}
+	}
+}
+
+func filterSkills(allSkills, subscription []string) []string {
+	if len(subscription) == 0 {
+		return nil
+	}
+	filterSet := make(map[string]bool, len(subscription))
+	for _, s := range subscription {
+		filterSet[s] = true
+	}
+	var result []string
+	for _, s := range allSkills {
+		if filterSet[s] {
+			result = append(result, s)
+		}
+	}
+	return result
 }
 
 func (w *Watcher) syncSkillsTo(srcBase, dstBase string, skillNames []string) {

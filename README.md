@@ -47,17 +47,18 @@ skills-cli version
 
 Skills 不会自动同步到所有 agent，需要通过**订阅**指定哪些 skill 同步给哪个 agent。
 
-- **全局订阅**：配置在 `agents.<name>.subscriptions`，决定 `skills-cli push`（推到全局目录）时同步哪些 skill
-- **项目订阅**：配置在 `projects[].subscriptions.<agent>`，决定 `skills-cli push --project <path>`（推到项目目录）时同步哪些 skill
+- **全局订阅**：配置在 `agents.<name>.subscriptions`，决定 `push` 推到全局目录时同步哪些 skill
+- **项目订阅**：配置在 `projects[].subscriptions.<agent>`，决定 `push --project <path>` 推到项目目录时同步哪些 skill
 - 无订阅 = 不同步
 
-### 同步方向
+### 同步方向与过滤策略
 
-| 操作 | 方向 | 说明 |
-|------|------|------|
-| `push` | 中央 → Agent | 从中央存储推送到 agent 目录 |
-| `pull` | Agent → 中央 | 从 agent 目录拉取到中央存储 |
-| `watch` | 自动 | 监听文件变化，按指定方向自动同步 |
+| 操作 | 方向 | 过滤策略 | 说明 |
+|------|------|---------|------|
+| `push` | 中央 → Agent | ✅ 按订阅过滤 | 只推送订阅列表中的 skill |
+| `pull` | Agent → 中央 | ❌ 不过滤 | 拉取目录中所有 skill（含非 skills-cli 管理的），便于纳入统一管理 |
+| `watch` | 自动 | push 按订阅，pull 不过滤 | 监听文件变化，按指定方向自动同步 |
+| `scan` | 只读 | ❌ 不过滤 | 诊断工具，显示目录实际内容 |
 
 ---
 
@@ -99,7 +100,7 @@ projects:
 
 # 3. 同步配置
 sync:
-    default_agents:          # 无参数 push/pull 时使用的 agent 列表
+    default_agents:          # scan 命令无参数时使用的 agent 列表
         - workbuddy
         - trae-cn
     watch:
@@ -135,7 +136,7 @@ sync:
 |------|------|
 | `skills-cli list` | 列出所有已安装 skills |
 | `skills-cli scan` | 扫描 agent 目录，显示同步状态（不拉取） |
-| `skills-cli pull` | 从 agent 目录拉取到中央存储 |
+| `skills-cli pull` | 从 agent 目录拉取到中央存储（必须指定 -a 或 -p） |
 | `skills-cli push` | 从中央存储推送到 agent 目录 |
 | `skills-cli watch` | 监听文件变化，自动同步 |
 
@@ -195,17 +196,17 @@ skills-cli config set-sync --agents workbuddy,trae-cn
 ### 3. 同步
 
 ```bash
-# 推送到默认 agent（由 sync.default_agents 决定）
-skills-cli push
-
-# 推送到指定 agent
+# 推送到指定 agent（按订阅过滤，只推送订阅的 skill）
 skills-cli push workbuddy
+
+# 推送到所有 agent
+skills-cli push --all
 
 # 推送到项目目录
 skills-cli push --project ~/obsidian-vault
 
-# 推送到所有
-skills-cli push --all
+# 从 agent 拉取所有 skill 到中央仓库（不过滤订阅，包含非管理的 skill）
+skills-cli pull -a cursor
 
 # 预览模式（不实际同步）
 skills-cli push --diff
@@ -302,11 +303,10 @@ skills-cli scan --diff
 
 #### push — 推送到 agent 目录
 
-```bash
-# 推送到默认 agent（使用各自的 subscriptions）
-skills-cli push
+必须指定目标（`--agent`、`--project` 或 `--all`），裸 `push` 不会执行任何操作。推送时按订阅过滤，只推送订阅列表中的 skill。
 
-# 推送到指定 agent
+```bash
+# 推送到指定 agent（使用该 agent 的 subscriptions）
 skills-cli push workbuddy
 skills-cli push --agent cursor --agent windsurf
 
@@ -328,21 +328,25 @@ skills-cli push --force
 
 #### pull — 从 agent 目录拉取
 
+必须指定目标（`--agent` 或 `--project`），裸 `pull` 不会执行任何操作。pull 不按订阅过滤，会拉取目录中的所有 skill（包括非 skills-cli 管理的），便于将手动创建的 skill 纳入统一管理。
+
 ```bash
-# 从默认 agent 拉取
-skills-cli pull
-
-# 从指定 agent 拉取
+# 从指定 agent 拉取所有 skill
 skills-cli pull --agent cursor
+skills-cli pull -a cursor -a trae-cn
 
-# 从项目拉取
+# 从项目拉取所有 skill
 skills-cli pull --project ~/obsidian-vault
 
-# 从所有拉取
-skills-cli pull --all
+# 拉取指定 skill（过滤）
+skills-cli pull -a cursor --skill QQ邮箱
+skills-cli pull -p ~/myproject -s QQ邮箱
 
 # 预览模式
 skills-cli pull --diff
+
+# 强制覆盖（跳过冲突提示）
+skills-cli pull --force
 ```
 
 #### watch — 自动同步
@@ -459,7 +463,7 @@ skills-cli config remove-project ~/my-app
 skills-cli config set-sync --agents workbuddy,trae-cn,opencode
 ```
 
-无参数执行 `push` 或 `pull` 时，使用此列表决定目标 agent。
+无参数执行 `scan` 时，使用此列表决定扫描哪些 agent。`push` 和 `pull` 不再使用此配置，必须显式指定目标。
 
 #### set-watch-direction — 设置 watch 方向
 
@@ -486,15 +490,17 @@ skills-cli config subscribe workbuddy frontend-design QQ邮箱
 skills-cli config subscribe trae-cn frontend-design QQ邮箱
 skills-cli config subscribe opencode frontend-design QQ邮箱
 
-# 3. 设置默认同步 agent
-skills-cli config set-sync --agents workbuddy,trae-cn,opencode
+# 3. 推送到指定 agent
+skills-cli push workbuddy
+skills-cli push trae-cn
+skills-cli push opencode
 
-# 4. 推送
-skills-cli push
+# 或者一次推送到所有
+skills-cli push --all
 
-# 5. 后续更新 skill 时
+# 4. 后续更新 skill 时
 skills-cli update
-skills-cli push
+skills-cli push --all
 ```
 
 ### 场景 2：项目级差异化订阅
@@ -515,11 +521,26 @@ skills-cli config add-project ~/my-app \
 skills-cli push --project ~/obsidian-vault
 skills-cli push --project ~/my-app
 
-# 3. 全局推送（使用 agent.Subscriptions）
-skills-cli push
+# 3. 推送到所有（全局 + 项目）
+skills-cli push --all
 ```
 
-### 场景 3：开发新 Skill 并实时同步
+### 场景 3：从 Agent 目录收集手动创建的 Skill
+
+在 agent 目录中手动创建了 skill，想纳入中央仓库统一管理：
+
+```bash
+# 从 agent 目录拉取所有 skill（不过滤订阅）
+skills-cli pull -a cursor
+
+# 拉取指定 skill
+skills-cli pull -a cursor -s my-custom-skill
+
+# 查看目录中的 skill 状态
+skills-cli scan
+```
+
+### 场景 4：开发新 Skill 并实时同步
 
 ```bash
 # 1. 创建 skill 模板

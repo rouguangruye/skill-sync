@@ -168,7 +168,7 @@ func TestResolveTargets_DefaultAgents(t *testing.T) {
 		},
 	}
 
-	targets := ResolveTargets(cfg, nil, nil, false)
+	targets := ResolveTargets(cfg, nil, nil, false, true)
 	if len(targets) != 1 {
 		t.Fatalf("expected 1 target, got %d", len(targets))
 	}
@@ -187,7 +187,7 @@ func TestResolveTargets_SpecificAgent(t *testing.T) {
 		},
 	}
 
-	targets := ResolveTargets(cfg, []string{"cursor"}, nil, false)
+	targets := ResolveTargets(cfg, []string{"cursor"}, nil, false, false)
 	if len(targets) != 1 {
 		t.Fatalf("expected 1 target, got %d", len(targets))
 	}
@@ -203,7 +203,7 @@ func TestResolveTargets_UnknownAgent(t *testing.T) {
 		},
 	}
 
-	targets := ResolveTargets(cfg, []string{"nonexistent"}, nil, false)
+	targets := ResolveTargets(cfg, []string{"nonexistent"}, nil, false, false)
 	if len(targets) != 0 {
 		t.Errorf("expected 0 targets for unknown agent, got %d", len(targets))
 	}
@@ -216,7 +216,7 @@ func TestResolveTargets_PrefixAgent(t *testing.T) {
 		},
 	}
 
-	targets := ResolveTargets(cfg, []string{"claude"}, nil, false)
+	targets := ResolveTargets(cfg, []string{"claude"}, nil, false, false)
 	if len(targets) != 1 {
 		t.Fatalf("expected 1 target for prefix match, got %d", len(targets))
 	}
@@ -235,7 +235,7 @@ func TestResolveTargets_NoDefaultAgents(t *testing.T) {
 		},
 	}
 
-	targets := ResolveTargets(cfg, nil, nil, false)
+	targets := ResolveTargets(cfg, nil, nil, false, true)
 	if len(targets) != 0 {
 		t.Errorf("expected 0 targets with no defaults, got %d", len(targets))
 	}

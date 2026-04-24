@@ -35,7 +35,7 @@ type SyncOptions struct {
 	Skills   []string // CLI-level skill filter, overrides subscription
 }
 
-func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []string, all bool) []SyncTarget {
+func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []string, all bool, useDefaults bool) []SyncTarget {
 	var targets []SyncTarget
 
 	if all {
@@ -119,14 +119,37 @@ func ResolveTargets(cfg *config.Config, agentNames []string, projectPaths []stri
 		return targets
 	}
 
-	if len(cfg.Sync.DefaultAgents) > 0 {
-		for _, name := range cfg.Sync.DefaultAgents {
-			ag, ok := cfg.Agents[name]
-			if !ok {
-				continue
+	if useDefaults {
+		if len(cfg.Sync.DefaultAgents) > 0 {
+			for _, name := range cfg.Sync.DefaultAgents {
+				ag, ok := cfg.Agents[name]
+				if !ok {
+					continue
+				}
+				globalDir := config.ResolveGlobalPath(ag)
+				targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global", Skills: cfg.ResolveGlobalSkills(name)})
 			}
-			globalDir := config.ResolveGlobalPath(ag)
-			targets = append(targets, SyncTarget{AgentName: name, Dir: globalDir, Scope: "global", Skills: cfg.ResolveGlobalSkills(name)})
+		}
+
+		// Also include registered projects in default scan
+		for _, proj := range cfg.Projects {
+			projPath := config.ExpandPath(proj.Path)
+			agents := proj.AllProjectAgents()
+			if len(agents) == 0 {
+				agents = agent.DetectProjectAgents(projPath, cfg.Agents)
+			}
+			for _, agName := range agents {
+				dir := agent.ResolveProjectSkillsDir(projPath, agName, cfg.Agents)
+				if dir != "" {
+					targets = append(targets, SyncTarget{
+						AgentName: agName,
+						Dir:       dir,
+						Scope:     "project",
+						Project:   projPath,
+						Skills:    proj.ResolveProjectSkills(agName),
+					})
+				}
+			}
 		}
 	}
 
@@ -149,9 +172,14 @@ func Pull(targets []SyncTarget, opts SyncOptions) error {
 			continue
 		}
 
-		skillNames = filterSkills(skillNames, t.Skills, opts.Skills)
-		if len(skillNames) == 0 {
-			continue
+		// Pull does not filter by subscription — the purpose is to collect
+		// skills from agent dirs into central, including unmanaged ones.
+		// Only filter when --skill is explicitly specified.
+		if len(opts.Skills) > 0 {
+			skillNames = filterSkills(skillNames, nil, opts.Skills)
+			if len(skillNames) == 0 {
+				continue
+			}
 		}
 
 		label := t.AgentName

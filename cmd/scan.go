@@ -42,7 +42,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	targets := syncer.ResolveTargets(cfg, scanAgent, scanProject, scanAll)
+	targets := syncer.ResolveTargets(cfg, scanAgent, scanProject, scanAll, true)
 	if len(targets) == 0 {
 		fmt.Println(dimStyle.Render("No targets to scan."))
 		fmt.Println(dimStyle.Render("Use --agent, --project, or --all to specify sources."))
@@ -124,7 +124,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	if totalNew > 0 || totalModified > 0 {
 		fmt.Println()
-		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skills-cli pull") + dimStyle.Render(" to pull these skills to the central store."))
+		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skills-cli pull -a <agent>") + dimStyle.Render(" to pull these skills to the central store."))
 	}
 	fmt.Println()
 

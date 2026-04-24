@@ -11,7 +11,6 @@ import (
 var (
 	pullAgent   []string
 	pullProject []string
-	pullAll     bool
 	pullForce   bool
 	pullDiff    bool
 	pullSkills  []string
@@ -23,18 +22,23 @@ var pullCmd = &cobra.Command{
 	Long: `Pull skills from global agent directories and/or project-level agent directories
 into the central skills store (~/.skills-cli/skills/).
 
-Use --skill to pull only specific skills (overrides subscription).
-Without --skill, only subscribed skills are pulled.`,
+You must specify at least one target with --agent or --project.
+Use --skill to pull only specific skills from the target.
+
+Examples:
+  skills-cli pull -a cursor              Pull all skills from cursor's global dir
+  skills-cli pull -p ~/myproject         Pull all skills from project's agent dirs
+  skills-cli pull -a cursor -s QQ邮箱    Pull specific skill from cursor
+  skills-cli pull -p ~/myproject -s QQ邮箱  Pull specific skill from project`,
 	RunE: runPull,
 }
 
 func init() {
 	pullCmd.Flags().StringSliceVarP(&pullAgent, "agent", "a", nil, "Agent(s) to pull from")
 	pullCmd.Flags().StringSliceVarP(&pullProject, "project", "p", nil, "Project path(s) to pull from")
-	pullCmd.Flags().BoolVar(&pullAll, "all", false, "Pull from all registered projects and global agents")
 	pullCmd.Flags().BoolVar(&pullForce, "force", false, "Skip conflict prompts, overwrite directly")
 	pullCmd.Flags().BoolVar(&pullDiff, "diff", false, "Show diff only, do not sync (dry-run)")
-	pullCmd.Flags().StringSliceVarP(&pullSkills, "skill", "s", nil, "Skill(s) to pull (overrides subscription)")
+	pullCmd.Flags().StringSliceVarP(&pullSkills, "skill", "s", nil, "Skill(s) to pull (filters which skills to pull)")
 }
 
 func runPull(cmd *cobra.Command, args []string) error {
@@ -43,11 +47,10 @@ func runPull(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	targets := syncer.ResolveTargets(cfg, pullAgent, pullProject, pullAll)
+	targets := syncer.ResolveTargets(cfg, pullAgent, pullProject, false, false)
 	if len(targets) == 0 {
 		fmt.Println(dimStyle.Render("No targets to pull from."))
-		fmt.Println(dimStyle.Render("Use --agent, --project, or --all to specify sources."))
-		fmt.Println(dimStyle.Render("Or configure default_agents in: ") + textStyle.Render(config.ConfigPath()))
+		fmt.Println(dimStyle.Render("Use --agent or --project to specify sources."))
 		return nil
 	}
 

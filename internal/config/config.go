@@ -212,6 +212,16 @@ func Load() (*Config, error) {
 			cfg.Agents[name] = agent
 		}
 	}
+
+	// Expand paths in config so they match consistently
+	for name, ag := range cfg.Agents {
+		ag.Path = ExpandPath(ag.Path)
+		cfg.Agents[name] = ag
+	}
+	for i := range cfg.Projects {
+		cfg.Projects[i].Path = ExpandPath(cfg.Projects[i].Path)
+	}
+
 	return cfg, nil
 }
 

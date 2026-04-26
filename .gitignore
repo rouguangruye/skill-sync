@@ -24,3 +24,6 @@ go.work.sum
 # OS
 .DS_Store
 Thumbs.db
+
+# Local functional test workspace
+.tmp-func/

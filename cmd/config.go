@@ -291,38 +291,6 @@ var configSetSyncCmd = &cobra.Command{
 	},
 }
 
-// config set-watch-direction
-var configSetWatchDirCmd = &cobra.Command{
-	Use:   "set-watch-direction <direction>",
-	Short: "Set watch direction (push|pull|both)",
-	Args:  cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		dir := config.NormalizeWatchDirection(args[0])
-		valid := config.ValidWatchDirections()
-		found := false
-		for _, v := range valid {
-			if v == dir {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return fmt.Errorf("invalid direction %q, must be one of: %s", args[0], strings.Join(valid, ", "))
-		}
-		cfg, err := config.Load()
-		if err != nil {
-			return err
-		}
-		cfg.Sync.Watch.Direction = dir
-		if err := cfg.Save(); err != nil {
-			return err
-		}
-		fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("2")).Render(
-			fmt.Sprintf("✓ Watch direction set to: %s", dir)))
-		return nil
-	},
-}
-
 // config list-agents
 var configListAgentsCmd = &cobra.Command{
 	Use:   "list-agents",
@@ -512,5 +480,4 @@ func init() {
 	configCmd.AddCommand(configListProjectsCmd)
 	configCmd.AddCommand(configListAgentsCmd)
 	configCmd.AddCommand(configSetSyncCmd)
-	configCmd.AddCommand(configSetWatchDirCmd)
 }

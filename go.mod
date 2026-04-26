@@ -5,7 +5,6 @@ go 1.24.0
 require (
 	github.com/charmbracelet/huh v1.0.0
 	github.com/charmbracelet/lipgloss v1.1.0
-	github.com/fsnotify/fsnotify v1.9.0
 	github.com/go-git/go-git/v5 v5.17.0
 	github.com/sergi/go-diff v1.4.0
 	github.com/spf13/cobra v1.10.2

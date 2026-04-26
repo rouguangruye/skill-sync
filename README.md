@@ -57,7 +57,6 @@ Skills 不会自动同步到所有 agent，需要通过**订阅**指定哪些 sk
 |------|------|---------|------|
 | `push` | 中央 → Agent | ✅ 按订阅过滤 | 只推送订阅列表中的 skill |
 | `pull` | Agent → 中央 | ❌ 不过滤 | 拉取目录中所有 skill（含非 skills-cli 管理的），便于纳入统一管理 |
-| `watch` | 自动 | push 按订阅，pull 不过滤 | 监听文件变化，按指定方向自动同步 |
 | `scan` | 只读 | ❌ 不过滤 | 诊断工具，显示目录实际内容 |
 
 ---
@@ -103,8 +102,6 @@ sync:
     default_agents:          # scan 命令无参数时使用的 agent 列表
         - workbuddy
         - trae-cn
-    watch:
-        direction: push      # watch 默认方向：push | pull | both
 ```
 
 ### 数据目录
@@ -138,7 +135,6 @@ sync:
 | `skills-cli scan` | 扫描 agent 目录，显示同步状态（不拉取） |
 | `skills-cli pull` | 从 agent 目录拉取到中央存储（必须指定 -a 或 -p） |
 | `skills-cli push` | 从中央存储推送到 agent 目录 |
-| `skills-cli watch` | 监听文件变化，自动同步 |
 
 ### 配置管理
 
@@ -156,7 +152,6 @@ sync:
 | `skills-cli config list-agents` | 列出所有 agent |
 | `skills-cli config list-projects` | 列出已注册项目及订阅 |
 | `skills-cli config set-sync --agents a,b` | 设置默认同步 agent |
-| `skills-cli config set-watch-direction <dir>` | 设置 watch 方向 |
 
 ---
 
@@ -189,7 +184,7 @@ skills-cli config add-project ~/obsidian-vault \
   --subscription "workbuddy=QQ邮箱+obsidian-markdown" \
   --subscription "trae-cn=QQ邮箱+obsidian-markdown"
 
-# 设置默认同步 agent（无参数 push/pull 时使用）
+# 设置 scan 默认扫描的 agent
 skills-cli config set-sync --agents workbuddy,trae-cn
 ```
 
@@ -349,19 +344,6 @@ skills-cli pull --diff
 skills-cli pull --force
 ```
 
-#### watch — 自动同步
-
-```bash
-# 默认：监听中央目录，自动推送到 agent
-skills-cli watch
-
-# 监听 agent 目录，自动拉取到中央
-skills-cli watch --direction pull
-
-# 双向监听
-skills-cli watch --direction both
-```
-
 ### Agent 管理
 
 #### add-agent — 添加自定义 agent
@@ -465,14 +447,6 @@ skills-cli config set-sync --agents workbuddy,trae-cn,opencode
 
 无参数执行 `scan` 时，使用此列表决定扫描哪些 agent。`push` 和 `pull` 不再使用此配置，必须显式指定目标。
 
-#### set-watch-direction — 设置 watch 方向
-
-```bash
-skills-cli config set-watch-direction push    # 中央 → Agent
-skills-cli config set-watch-direction pull    # Agent → 中央
-skills-cli config set-watch-direction both    # 双向
-```
-
 ---
 
 ## 典型工作流
@@ -538,21 +512,6 @@ skills-cli pull -a cursor -s my-custom-skill
 
 # 查看目录中的 skill 状态
 skills-cli scan
-```
-
-### 场景 4：开发新 Skill 并实时同步
-
-```bash
-# 1. 创建 skill 模板
-skills-cli init my-new-skill
-
-# 2. 开启 watch 模式
-skills-cli watch
-
-# 3. 在另一个终端编辑 skill 文件
-#    ~/.skills-cli/skills/my-new-skill/SKILL.md
-
-# 4. 文件保存后自动推送到 agent 目录
 ```
 
 ---

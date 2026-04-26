@@ -12,33 +12,12 @@ import (
 )
 
 const (
-	AppDir       = ".skills-cli"
-	ConfigFile   = "config.yaml"
-	LockFile     = "skill-lock.json"
-	SkillsDir    = "skills"
-	LockVersion  = 1
-
-	WatchCentralToAgents = "push"
-	WatchAgentsToCentral = "pull"
-	WatchBidirectional   = "both"
+	AppDir      = ".skills-cli"
+	ConfigFile  = "config.yaml"
+	LockFile    = "skill-lock.json"
+	SkillsDir   = "skills"
+	LockVersion = 1
 )
-
-var watchDirectionAliases = map[string]string{
-	"central_to_agents": WatchCentralToAgents,
-	"agents_to_central": WatchAgentsToCentral,
-	"bidirectional":     WatchBidirectional,
-}
-
-func NormalizeWatchDirection(dir string) string {
-	if v, ok := watchDirectionAliases[dir]; ok {
-		return v
-	}
-	return dir
-}
-
-func ValidWatchDirections() []string {
-	return []string{WatchCentralToAgents, WatchAgentsToCentral, WatchBidirectional}
-}
 
 type AgentConfig struct {
 	Path          string   `yaml:"path" json:"path"`
@@ -52,12 +31,7 @@ type ProjectConfig struct {
 }
 
 type SyncConfig struct {
-	DefaultAgents []string    `yaml:"default_agents" json:"default_agents"`
-	Watch         WatchConfig `yaml:"watch" json:"watch"`
-}
-
-type WatchConfig struct {
-	Direction string `yaml:"direction" json:"direction"`
+	DefaultAgents []string `yaml:"default_agents" json:"default_agents"`
 }
 
 type Config struct {
@@ -185,9 +159,6 @@ func DefaultConfig() *Config {
 		Projects: []ProjectConfig{},
 		Sync: SyncConfig{
 			DefaultAgents: []string{},
-			Watch: WatchConfig{
-				Direction: WatchCentralToAgents,
-			},
 		},
 	}
 }

@@ -50,7 +50,7 @@ func showBanner() {
 	fmt.Println()
 	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli check"), dimStyle.Render("Check for updates"))
 	fmt.Printf("  %s %s    %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli update"), dimStyle.Render("Update all skills"))
-	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli watch"), dimStyle.Render("Watch & auto-sync"))
+	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli config"), dimStyle.Render("Manage configuration"))
 	fmt.Println()
 	fmt.Printf("  Discover skills at %s\n", textStyle.Render("https://skills.sh/"))
 	fmt.Println()
@@ -93,7 +93,6 @@ func init() {
 	rootCmd.AddCommand(updateCmd)
 	rootCmd.AddCommand(initSkillCmd)
 	rootCmd.AddCommand(removeCmd)
-	rootCmd.AddCommand(watchCmd)
 	rootCmd.AddCommand(configCmd)
 	rootCmd.AddCommand(versionCmd)
 }

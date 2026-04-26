@@ -34,48 +34,6 @@ func TestDeriveDefaultGlobalPath(t *testing.T) {
 	}
 }
 
-func TestNormalizeWatchDirection(t *testing.T) {
-	tests := []struct {
-		input string
-		want  string
-	}{
-		{"push", "push"},
-		{"pull", "pull"},
-		{"both", "both"},
-		{"central_to_agents", "push"},
-		{"agents_to_central", "pull"},
-		{"bidirectional", "both"},
-		{"unknown", "unknown"}, // passthrough for unknown values
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.input, func(t *testing.T) {
-			got := NormalizeWatchDirection(tt.input)
-			if got != tt.want {
-				t.Errorf("NormalizeWatchDirection(%q) = %q, want %q", tt.input, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestValidWatchDirections(t *testing.T) {
-	dirs := ValidWatchDirections()
-	if len(dirs) != 3 {
-		t.Fatalf("expected 3 directions, got %d", len(dirs))
-	}
-
-	expected := map[string]bool{
-		WatchCentralToAgents: true,
-		WatchAgentsToCentral: true,
-		WatchBidirectional:   true,
-	}
-	for _, d := range dirs {
-		if !expected[d] {
-			t.Errorf("unexpected direction %q", d)
-		}
-	}
-}
-
 func TestDefaultAgents(t *testing.T) {
 	agents := DefaultAgents()
 	if len(agents) == 0 {
@@ -106,9 +64,6 @@ func TestDefaultConfig(t *testing.T) {
 	}
 	if len(cfg.Agents) == 0 {
 		t.Error("DefaultConfig().Agents is empty")
-	}
-	if cfg.Sync.Watch.Direction != WatchCentralToAgents {
-		t.Errorf("default watch direction = %q, want %q", cfg.Sync.Watch.Direction, WatchCentralToAgents)
 	}
 	if cfg.Projects == nil {
 		t.Error("DefaultConfig().Projects is nil, expected empty slice")
@@ -416,7 +371,6 @@ func TestConfig_SaveAndLoad(t *testing.T) {
 		"test-agent": {"project-skill"},
 	})
 	cfg.Sync.DefaultAgents = []string{"test-agent"}
-	cfg.Sync.Watch.Direction = WatchBidirectional
 
 	// Save to temp dir
 	cfgPath := filepath.Join(tmpDir, ConfigFile)
@@ -447,9 +401,6 @@ func TestConfig_SaveAndLoad(t *testing.T) {
 	}
 	if len(ag.Subscriptions) != 2 {
 		t.Errorf("loaded Subscriptions = %v, want 2 items", ag.Subscriptions)
-	}
-	if loaded.Sync.Watch.Direction != WatchBidirectional {
-		t.Errorf("loaded watch direction = %q, want %q", loaded.Sync.Watch.Direction, WatchBidirectional)
 	}
 }
 

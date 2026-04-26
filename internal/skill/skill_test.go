@@ -3,6 +3,7 @@ package skill
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -130,6 +131,28 @@ Content`
 	}
 	if skill3 != nil {
 		t.Error("ParseSkillMd() should return nil on error")
+	}
+}
+
+func TestParseSkillMd_InvalidYAML(t *testing.T) {
+	tmpDir := t.TempDir()
+	invalidPath := filepath.Join(tmpDir, "SKILL.md")
+	invalidContent := `---
+name: bad
+description: [broken
+---
+`
+	os.WriteFile(invalidPath, []byte(invalidContent), 0o644)
+
+	parsed, err := ParseSkillMd(invalidPath)
+	if err == nil {
+		t.Fatal("ParseSkillMd() should return error for invalid YAML")
+	}
+	if parsed != nil {
+		t.Fatal("ParseSkillMd() should return nil skill on parse error")
+	}
+	if !strings.Contains(err.Error(), "invalid frontmatter YAML") {
+		t.Fatalf("unexpected error message: %v", err)
 	}
 }
 

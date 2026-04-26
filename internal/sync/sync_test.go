@@ -2,6 +2,7 @@ package sync
 
 import (
 	"os"
+	"path/filepath"
 	"sort"
 	"testing"
 
@@ -260,5 +261,35 @@ func TestDirExists(t *testing.T) {
 	tmpFile.Close()
 	if dirExists(tmpFile.Name()) {
 		t.Error("dirExists should return false for a file")
+	}
+}
+
+func TestPushDiffOnlyDoesNotCreateProjectDir(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	centralSkillDir := filepath.Join(config.SkillsHome(), "demo")
+	if err := os.MkdirAll(centralSkillDir, 0o755); err != nil {
+		t.Fatalf("failed to create central skill dir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(centralSkillDir, "SKILL.md"), []byte("---\nname: demo\ndescription: test\n---\n"), 0o644); err != nil {
+		t.Fatalf("failed to write SKILL.md: %v", err)
+	}
+
+	projectSkillsDir := filepath.Join(t.TempDir(), ".cursor", "skills")
+	targets := []SyncTarget{
+		{
+			AgentName: "cursor",
+			Dir:       projectSkillsDir,
+			Scope:     "project",
+			Project:   filepath.Dir(filepath.Dir(projectSkillsDir)),
+			Skills:    []string{"demo"},
+		},
+	}
+
+	if err := Push(targets, SyncOptions{DiffOnly: true}); err != nil {
+		t.Fatalf("Push diff-only failed: %v", err)
+	}
+	if dirExists(projectSkillsDir) {
+		t.Fatalf("diff-only push should not create target directory: %s", projectSkillsDir)
 	}
 }

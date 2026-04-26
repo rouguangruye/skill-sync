@@ -2,6 +2,7 @@ package skill
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,7 +31,7 @@ func ParseSkillMd(path string) (*Skill, error) {
 
 	var skill Skill
 	if err := yaml.Unmarshal([]byte(frontmatter), &skill); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("invalid frontmatter YAML: %w", err)
 	}
 	if skill.Name == "" || skill.Description == "" {
 		return nil, nil
@@ -73,26 +74,7 @@ func DiscoverSkills(basePath string) ([]*Skill, error) {
 		}
 	}
 
-	searchDirs := []string{
-		basePath,
-		filepath.Join(basePath, "skills"),
-		filepath.Join(basePath, "skills", ".curated"),
-		filepath.Join(basePath, "skills", ".experimental"),
-		filepath.Join(basePath, "skills", ".system"),
-		filepath.Join(basePath, ".agents", "skills"),
-		filepath.Join(basePath, ".claude", "skills"),
-		filepath.Join(basePath, ".cursor", "skills"),
-		filepath.Join(basePath, ".codebuddy", "skills"),
-		filepath.Join(basePath, ".codex", "skills"),
-		filepath.Join(basePath, ".trae", "skills"),
-		filepath.Join(basePath, ".windsurf", "skills"),
-		filepath.Join(basePath, ".qoder", "skills"),
-		filepath.Join(basePath, ".roo", "skills"),
-		filepath.Join(basePath, ".goose", "skills"),
-		filepath.Join(basePath, ".continue", "skills"),
-		filepath.Join(basePath, ".openhands", "skills"),
-	}
-
+	searchDirs := discoverSearchDirs(basePath)
 	for _, dir := range searchDirs {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -116,6 +98,70 @@ func DiscoverSkills(basePath string) ([]*Skill, error) {
 	}
 
 	return skills, nil
+}
+
+func DiagnoseInvalidSkills(basePath string) []string {
+	var diagnostics []string
+
+	rootSkillMd := filepath.Join(basePath, "SKILL.md")
+	if fileExists(rootSkillMd) {
+		s, err := ParseSkillMd(rootSkillMd)
+		if err != nil {
+			diagnostics = append(diagnostics, fmt.Sprintf("%s: %v", rootSkillMd, err))
+		} else {
+			if s == nil {
+				diagnostics = append(diagnostics, fmt.Sprintf("%s: missing required frontmatter fields (name, description)", rootSkillMd))
+			}
+		}
+	}
+
+	for _, dir := range discoverSearchDirs(basePath) {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			mdPath := filepath.Join(dir, entry.Name(), "SKILL.md")
+			if !fileExists(mdPath) {
+				continue
+			}
+			s, err := ParseSkillMd(mdPath)
+			if err != nil {
+				diagnostics = append(diagnostics, fmt.Sprintf("%s: %v", mdPath, err))
+				continue
+			}
+			if s == nil {
+				diagnostics = append(diagnostics, fmt.Sprintf("%s: missing required frontmatter fields (name, description)", mdPath))
+			}
+		}
+	}
+
+	return diagnostics
+}
+
+func discoverSearchDirs(basePath string) []string {
+	return []string{
+		basePath,
+		filepath.Join(basePath, "skills"),
+		filepath.Join(basePath, "skills", ".curated"),
+		filepath.Join(basePath, "skills", ".experimental"),
+		filepath.Join(basePath, "skills", ".system"),
+		filepath.Join(basePath, ".agents", "skills"),
+		filepath.Join(basePath, ".claude", "skills"),
+		filepath.Join(basePath, ".cursor", "skills"),
+		filepath.Join(basePath, ".codebuddy", "skills"),
+		filepath.Join(basePath, ".codex", "skills"),
+		filepath.Join(basePath, ".trae", "skills"),
+		filepath.Join(basePath, ".windsurf", "skills"),
+		filepath.Join(basePath, ".qoder", "skills"),
+		filepath.Join(basePath, ".roo", "skills"),
+		filepath.Join(basePath, ".goose", "skills"),
+		filepath.Join(basePath, ".continue", "skills"),
+		filepath.Join(basePath, ".openhands", "skills"),
+	}
 }
 
 func ListSkillFiles(skillDir string) ([]string, error) {

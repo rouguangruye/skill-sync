@@ -78,6 +78,28 @@ func runAddWithArgs(src string, skillFilter string) error {
 
 	if len(skills) == 0 {
 		fmt.Println(dimStyle.Render("  No skills found in source"))
+		searchPath := tmpDir
+		if ps.Type == source.SourceLocal {
+			searchPath = ps.LocalPath
+		}
+		if ps.Subpath != "" {
+			searchPath = filepath.Join(searchPath, ps.Subpath)
+		}
+		diagnostics := skill.DiagnoseInvalidSkills(searchPath)
+		if len(diagnostics) > 0 {
+			fmt.Println()
+			fmt.Println(lipgloss.NewStyle().Foreground(lipgloss.Color("3")).Render("  Found invalid SKILL.md files:"))
+			limit := 5
+			if len(diagnostics) < limit {
+				limit = len(diagnostics)
+			}
+			for i := 0; i < limit; i++ {
+				fmt.Printf("    - %s\n", diagnostics[i])
+			}
+			if len(diagnostics) > limit {
+				fmt.Printf("    ... and %d more\n", len(diagnostics)-limit)
+			}
+		}
 		return nil
 	}
 

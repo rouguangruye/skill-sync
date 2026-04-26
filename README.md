@@ -253,6 +253,8 @@ skills-cli add vercel-labs/agent-skills --global
 skills-cli add vercel-labs/agent-skills --yes
 ```
 
+当 source 中存在 `SKILL.md` 但格式无效时，`add` 会给出明确诊断（例如缺少 `name/description` 或 frontmatter YAML 语法错误），并继续保持“未安装任何 skill”的安全行为。
+
 #### check / update — 检查和更新
 
 ```bash
@@ -299,6 +301,8 @@ skills-cli scan --diff
 #### push — 推送到 agent 目录
 
 必须指定目标（`--agent`、`--project` 或 `--all`），裸 `push` 不会执行任何操作。推送时按订阅过滤，只推送订阅列表中的 skill。
+
+`--diff` 为只读预览模式：只显示将要发生的变更，不会复制文件，也不会创建不存在的目标目录。
 
 ```bash
 # 推送到指定 agent（使用该 agent 的 subscriptions）

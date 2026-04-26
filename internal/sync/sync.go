@@ -253,6 +253,10 @@ func Push(targets []SyncTarget, opts SyncOptions) error {
 			label = fmt.Sprintf("%s @ %s", t.AgentName, agent.ShortenPath(t.Project))
 		}
 		if !dirExists(t.Dir) {
+			if opts.DiffOnly {
+				fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: directory does not exist (%s)", label, t.Dir)))
+				continue
+			}
 			if t.Scope == "project" {
 				if err := os.MkdirAll(t.Dir, 0o755); err != nil {
 					fmt.Println(errorStyle.Render(fmt.Sprintf("  Skipping %s: failed to create directory %s: %v", label, t.Dir, err)))

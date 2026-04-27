@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/rushteam/skills-cli/internal/config"
 	"github.com/rushteam/skills-cli/internal/skill"
 	"github.com/rushteam/skills-cli/internal/source"
+	syncer "github.com/rushteam/skills-cli/internal/sync"
 	"github.com/spf13/cobra"
 )
 
@@ -68,6 +70,10 @@ func runAddWithArgs(src string, skillFilter string) error {
 
 	if ps.SkillFilter != "" && len(addSkill) == 0 {
 		addSkill = []string{ps.SkillFilter}
+	}
+	if addCopy {
+		fmt.Println(dimStyle.Render("  Note: files are copied by default; --copy is kept for compatibility."))
+		fmt.Println()
 	}
 
 	tmpDir, skills, err := source.FetchSkills(ps)
@@ -158,6 +164,7 @@ func runAddWithArgs(src string, skillFilter string) error {
 
 	centralDir := config.SkillsHome()
 	lock, _ := config.LoadLock()
+	installed := make([]string, 0, len(skills))
 
 	for _, s := range skills {
 		dstDir := filepath.Join(centralDir, s.Name)
@@ -174,6 +181,7 @@ func runAddWithArgs(src string, skillFilter string) error {
 			SourceURL:  ps.URL,
 			SkillPath:  getRelSkillPath(tmpDir, s.Path),
 		})
+		installed = append(installed, s.Name)
 		fmt.Println(okStyle.Render(fmt.Sprintf("  ✓ %s", s.Name)))
 	}
 
@@ -184,8 +192,55 @@ func runAddWithArgs(src string, skillFilter string) error {
 	fmt.Println()
 	fmt.Println(okStyle.Render("  Done!"))
 	fmt.Println(dimStyle.Render("  Review skills before use; they run with full agent permissions."))
+
+	if len(installed) > 0 {
+		if err := pushInstalledSkills(installed); err != nil {
+			return err
+		}
+	}
 	fmt.Println()
 	return nil
+}
+
+func pushInstalledSkills(installed []string) error {
+	agents := append([]string{}, addAgent...)
+	if addAll || addGlobal {
+		cfg, err := config.Load()
+		if err != nil {
+			return fmt.Errorf("failed to load config for agent sync: %w", err)
+		}
+		if len(agents) == 0 {
+			agents = make([]string, 0, len(cfg.Agents))
+			for name := range cfg.Agents {
+				agents = append(agents, name)
+			}
+			sort.Strings(agents)
+		}
+	}
+	if len(agents) == 0 {
+		return nil
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("failed to load config for agent sync: %w", err)
+	}
+	targets := syncer.ResolveTargets(cfg, agents, nil, false, false)
+	if len(targets) == 0 {
+		fmt.Println()
+		fmt.Println(dimStyle.Render("  No valid agent targets found for post-install sync."))
+		return nil
+	}
+
+	fmt.Println()
+	fmt.Println(titleStyle.Render("  Syncing installed skills to agent directories"))
+	fmt.Println()
+
+	return syncer.Push(targets, syncer.SyncOptions{
+		Force:    addYes,
+		DiffOnly: false,
+		Skills:   installed,
+	})
 }
 
 func getRelSkillPath(base, skillPath string) string {

@@ -160,11 +160,14 @@ sync:
 ### 1. 安装 skill
 
 ```bash
-# 从 GitHub 仓库安装
+# 从 GitHub 仓库安装（仅安装到中央存储，不推送）
 skills-cli add vercel-labs/agent-skills
 
-# 从 GitHub URL 安装
-skills-cli add https://github.com/vercel-labs/agent-skills
+# 安装并直接推送到指定 agent
+skills-cli add vercel-labs/agent-skills --agent workbuddy
+
+# 安装并推送到所有 agent 的全局目录
+skills-cli add vercel-labs/agent-skills --global
 
 # 安装指定 skill
 skills-cli add vercel-labs/agent-skills --skill frontend-design
@@ -246,14 +249,31 @@ skills-cli add ./my-local-skills
 # 指定 skill
 skills-cli add vercel-labs/agent-skills --skill frontend-design
 
-# 安装到全局目录
+# 安装并推送到指定 agent
+skills-cli add vercel-labs/agent-skills --agent workbuddy
+
+# 安装并推送到所有 agent 的全局目录
 skills-cli add vercel-labs/agent-skills --global
 
-# 跳过确认
+# 安装并推送到所有 agent（全局 + 项目）
+skills-cli add vercel-labs/agent-skills --all
+
+# 跳过确认（同时跳过推送时的冲突提示）
 skills-cli add vercel-labs/agent-skills --yes
 ```
 
-当 source 中存在 `SKILL.md` 但格式无效时，`add` 会给出明确诊断（例如缺少 `name/description` 或 frontmatter YAML 语法错误），并继续保持“未安装任何 skill”的安全行为。
+**`--agent` / `--global` / `--all` 行为说明：**
+
+| 标志 | 安装位置 | 推送行为 |
+|------|---------|---------|
+| （无） | 中央存储 | 不推送，需手动 `push` |
+| `--agent workbuddy` | 中央存储 | 安装后自动推送到指定 agent |
+| `--global` | 中央存储 | 安装后自动推送到所有 agent 的全局目录 |
+| `--all` | 中央存储 | 安装后自动推送到所有 agent（全局 + 项目） |
+
+> `--copy` 标志已保留用于兼容，当前默认行为即为复制文件，无需显式指定。
+
+当 source 中存在 `SKILL.md` 但格式无效时，`add` 会给出明确诊断（例如缺少 `name/description` 或 frontmatter YAML 语法错误），并继续保持"未安装任何 skill"的安全行为。
 
 #### check / update — 检查和更新
 
@@ -460,23 +480,17 @@ skills-cli config set-sync --agents workbuddy,trae-cn,opencode
 你有多个 AI agent（WorkBuddy、Trae、OpenCode），想给它们统一管理同一套 skill：
 
 ```bash
-# 1. 安装 skill 到中央存储
-skills-cli add vercel-labs/agent-skills --skill frontend-design
+# 1. 安装 skill 并推送到所有 agent
+skills-cli add vercel-labs/agent-skills --skill frontend-design --global
 
-# 2. 给每个 agent 设置全局订阅
+# 或者先安装，再配置订阅后手动推送
+skills-cli add vercel-labs/agent-skills --skill frontend-design
 skills-cli config subscribe workbuddy frontend-design QQ邮箱
 skills-cli config subscribe trae-cn frontend-design QQ邮箱
 skills-cli config subscribe opencode frontend-design QQ邮箱
-
-# 3. 推送到指定 agent
-skills-cli push workbuddy
-skills-cli push trae-cn
-skills-cli push opencode
-
-# 或者一次推送到所有
 skills-cli push --all
 
-# 4. 后续更新 skill 时
+# 2. 后续更新 skill 时
 skills-cli update
 skills-cli push --all
 ```

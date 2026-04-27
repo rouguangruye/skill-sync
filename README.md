@@ -22,6 +22,39 @@ go install .
 skills-cli version
 ```
 
+### 启用 Shell 自动补全
+
+安装后建议启用 Tab 补全，输入命令时自动提示子命令、flag 和动态参数（agent 名、skill 名、项目路径等）。
+
+**Zsh（macOS 默认）：**
+
+```bash
+mkdir -p ~/.zfunc
+skills-cli completion zsh > ~/.zfunc/_skills-cli
+```
+
+确保 `~/.zshrc` 中包含：
+
+```zsh
+fpath+=(~/.zfunc)
+autoload -Uz compinit && compinit
+```
+
+然后执行 `source ~/.zshrc` 或重新打开终端。
+
+**Bash：**
+
+```bash
+skills-cli completion bash > $(brew --prefix)/etc/bash_completion.d/skills-cli
+source ~/.bashrc
+```
+
+**Fish：**
+
+```bash
+skills-cli completion fish > ~/.config/fish/completions/skills-cli.fish
+```
+
 ---
 
 ## 核心概念
@@ -133,8 +166,8 @@ sync:
 |------|------|
 | `skills-cli list` | 列出所有已安装 skills |
 | `skills-cli scan` | 扫描 agent 目录，显示同步状态（不拉取） |
-| `skills-cli pull` | 从 agent 目录拉取到中央存储（必须指定 -a 或 -p） |
-| `skills-cli push` | 从中央存储推送到 agent 目录 |
+| `skills-cli pull -a <agent>` | 从 agent 目录拉取到中央存储 |
+| `skills-cli push [agent...]` | 从中央存储推送到 agent 目录 |
 
 ### 配置管理
 
@@ -160,106 +193,49 @@ sync:
 ### 1. 安装 skill
 
 ```bash
-# 从 GitHub 仓库安装（仅安装到中央存储，不推送）
-skills-cli add vercel-labs/agent-skills
-
-# 安装并直接推送到指定 agent
-skills-cli add vercel-labs/agent-skills --agent workbuddy
-
-# 安装并推送到所有 agent 的全局目录
-skills-cli add vercel-labs/agent-skills --global
-
-# 安装指定 skill
-skills-cli add vercel-labs/agent-skills --skill frontend-design
-
-# 从本地路径安装
-skills-cli add ./my-local-skills
+skills-cli add vercel-labs/agent-skills                    # 仅安装到中央存储
+skills-cli add vercel-labs/agent-skills --agent workbuddy  # 安装并推送到指定 agent
+skills-cli add vercel-labs/agent-skills --global           # 安装并推送到所有 agent 全局目录
+skills-cli add vercel-labs/agent-skills --skill frontend-design  # 安装指定 skill
+skills-cli add ./my-local-skills                           # 从本地路径安装
 ```
 
 ### 2. 配置订阅
 
 ```bash
-# 给 agent 设置全局订阅
 skills-cli config subscribe workbuddy QQ邮箱 obsidian-markdown daily-report-assistant
 
-# 注册项目并设置项目级订阅
 skills-cli config add-project ~/obsidian-vault \
   --subscription "workbuddy=QQ邮箱+obsidian-markdown" \
   --subscription "trae-cn=QQ邮箱+obsidian-markdown"
-
-# 设置 scan 默认扫描的 agent
-skills-cli config set-sync --agents workbuddy,trae-cn
 ```
 
 ### 3. 同步
 
 ```bash
-# 推送到指定 agent（按订阅过滤，只推送订阅的 skill）
-skills-cli push workbuddy
-
-# 推送到所有 agent
-skills-cli push --all
-
-# 推送到项目目录
-skills-cli push --project ~/obsidian-vault
-
-# 从 agent 拉取所有 skill 到中央仓库（不过滤订阅，包含非管理的 skill）
-skills-cli pull -a cursor
-
-# 预览模式（不实际同步）
-skills-cli push --diff
+skills-cli push workbuddy                # 推送到指定 agent（按订阅过滤）
+skills-cli push --all                    # 推送到所有 agent
+skills-cli push --project ~/obsidian-vault  # 推送到项目目录
+skills-cli pull -a cursor                # 从 agent 拉取（不过滤订阅）
+skills-cli push --diff                   # 预览模式（不实际同步）
 ```
 
 ---
 
 ## 详细用法
 
-### 远程 Skill 管理
-
-#### find — 搜索远程 skill
-
-```bash
-# 按关键词搜索
-skills-cli find typescript
-
-# 交互式搜索
-skills-cli find
-```
-
-#### add — 安装 skill
+### add — 安装 skill
 
 支持多种源格式：
 
 ```bash
-# GitHub shorthand
-skills-cli add vercel-labs/agent-skills
-
-# GitHub URL
-skills-cli add https://github.com/vercel-labs/agent-skills
-
-# GitHub URL with subpath
-skills-cli add https://github.com/vercel-labs/agent-skills/tree/main/skills/frontend-design
-
-# GitLab URL
-skills-cli add https://gitlab.com/org/repo
-
-# 本地路径
-skills-cli add ./my-local-skills
-
-# 指定 skill
-skills-cli add vercel-labs/agent-skills --skill frontend-design
-
-# 安装并推送到指定 agent
-skills-cli add vercel-labs/agent-skills --agent workbuddy
-
-# 安装并推送到所有 agent 的全局目录
-skills-cli add vercel-labs/agent-skills --global
-
-# 安装并推送到所有 agent（全局 + 项目）
-skills-cli add vercel-labs/agent-skills --all
-
-# 跳过确认（同时跳过推送时的冲突提示）
-skills-cli add vercel-labs/agent-skills --yes
+skills-cli add vercel-labs/agent-skills                                        # GitHub shorthand
+skills-cli add https://github.com/vercel-labs/agent-skills                     # GitHub URL
+skills-cli add https://github.com/vercel-labs/agent-skills/tree/main/skills/frontend-design  # GitHub URL with subpath
+skills-cli add https://gitlab.com/org/repo                                     # GitLab URL
+skills-cli add ./my-local-skills                                               # 本地路径
+skills-cli add vercel-labs/agent-skills --all                                  # 安装并推送到所有 agent（全局 + 项目）
+skills-cli add vercel-labs/agent-skills --yes                                  # 跳过确认
 ```
 
 **`--agent` / `--global` / `--all` 行为说明：**
@@ -275,121 +251,61 @@ skills-cli add vercel-labs/agent-skills --yes
 
 当 source 中存在 `SKILL.md` 但格式无效时，`add` 会给出明确诊断（例如缺少 `name/description` 或 frontmatter YAML 语法错误），并继续保持"未安装任何 skill"的安全行为。
 
-#### check / update — 检查和更新
+### push — 推送到 agent 目录
 
-```bash
-# 检查是否有更新
-skills-cli check
-
-# 更新所有已安装 skill
-skills-cli update
-```
-
-#### remove — 移除 skill
-
-```bash
-skills-cli remove frontend-design
-```
-
-### 本地同步
-
-#### list — 列出已安装 skill
-
-```bash
-skills-cli list
-```
-
-#### scan — 扫描同步状态
-
-```bash
-# 扫描所有默认 agent
-skills-cli scan
-
-# 扫描指定 agent
-skills-cli scan --agent cursor
-
-# 扫描项目
-skills-cli scan --project ~/my-app
-
-# 扫描所有（全局 + 项目）
-skills-cli scan --all
-
-# 显示详细 diff
-skills-cli scan --diff
-```
-
-#### push — 推送到 agent 目录
-
-必须指定目标（`--agent`、`--project` 或 `--all`），裸 `push` 不会执行任何操作。推送时按订阅过滤，只推送订阅列表中的 skill。
+必须指定目标（位置参数 `[agent...]`、`--agent`、`--project` 或 `--all`），裸 `push` 不会执行任何操作。推送时按订阅过滤，只推送订阅列表中的 skill。
 
 `--diff` 为只读预览模式：只显示将要发生的变更，不会复制文件，也不会创建不存在的目标目录。
 
 ```bash
-# 推送到指定 agent（使用该 agent 的 subscriptions）
-skills-cli push workbuddy
-skills-cli push --agent cursor --agent windsurf
-
-# 推送到项目目录
-skills-cli push --project ~/obsidian-vault
-
-# 推送到所有（全局 + 项目）
-skills-cli push --all
-
-# 仅推送指定 skill（覆盖订阅）
-skills-cli push workbuddy --skill QQ邮箱
-
-# 预览模式
-skills-cli push --diff
-
-# 强制覆盖（跳过冲突提示）
-skills-cli push --force
+skills-cli push workbuddy                          # 推送到指定 agent
+skills-cli push --agent cursor --agent windsurf     # 推送到多个 agent
+skills-cli push --project ~/obsidian-vault          # 推送到项目目录
+skills-cli push --all                               # 推送到所有（全局 + 项目）
+skills-cli push workbuddy --skill QQ邮箱            # 仅推送指定 skill（覆盖订阅）
+skills-cli push --diff                              # 预览模式
+skills-cli push --force                             # 强制覆盖（跳过冲突提示）
 ```
 
-#### pull — 从 agent 目录拉取
+### pull — 从 agent 目录拉取
 
 必须指定目标（`--agent` 或 `--project`），裸 `pull` 不会执行任何操作。pull 不按订阅过滤，会拉取目录中的所有 skill（包括非 skills-cli 管理的），便于将手动创建的 skill 纳入统一管理。
 
 ```bash
-# 从指定 agent 拉取所有 skill
-skills-cli pull --agent cursor
-skills-cli pull -a cursor -a trae-cn
+skills-cli pull -a cursor                           # 从指定 agent 拉取所有 skill
+skills-cli pull -a cursor -a trae-cn                # 从多个 agent 拉取
+skills-cli pull --project ~/obsidian-vault          # 从项目拉取所有 skill
+skills-cli pull -a cursor --skill QQ邮箱            # 拉取指定 skill
+skills-cli pull --diff                              # 预览模式
+skills-cli pull --force                             # 强制覆盖（跳过冲突提示）
+```
 
-# 从项目拉取所有 skill
-skills-cli pull --project ~/obsidian-vault
+### scan — 扫描同步状态
 
-# 拉取指定 skill（过滤）
-skills-cli pull -a cursor --skill QQ邮箱
-skills-cli pull -p ~/myproject -s QQ邮箱
-
-# 预览模式
-skills-cli pull --diff
-
-# 强制覆盖（跳过冲突提示）
-skills-cli pull --force
+```bash
+skills-cli scan                                     # 扫描所有默认 agent
+skills-cli scan --agent cursor                      # 扫描指定 agent
+skills-cli scan --project ~/my-app                  # 扫描项目
+skills-cli scan --all                               # 扫描所有（全局 + 项目）
+skills-cli scan --diff                              # 显示详细 diff
 ```
 
 ### Agent 管理
 
-#### add-agent — 添加自定义 agent
-
 ```bash
-# 名称 + 项目内路径（path 默认为 ~/<project-path>）
-skills-cli config add-agent my-tool .my-tool/skills
-
-# 显式指定全局路径
-skills-cli config add-agent my-tool .my-tool/skills --path ~/.config/my-tool/skills
-
-# 使用 flag
-skills-cli config add-agent --name my-tool --project-path .my-tool/skills
+skills-cli config add-agent my-tool .my-tool/skills                           # 添加 agent
+skills-cli config add-agent my-tool .my-tool/skills --path ~/.config/my-tool/skills  # 指定全局路径
+skills-cli config show-agent workbuddy                                         # 查看 agent 详情
+skills-cli config subscribe workbuddy QQ邮箱 obsidian-markdown                  # 设置全局订阅
+skills-cli config subscribe workbuddy --skill QQ邮箱 --skill obsidian-markdown  # 通过 flag 设置
+skills-cli config unsubscribe workbuddy                                        # 清除全局订阅
+skills-cli config list-agents                                                  # 列出所有 agent
+skills-cli config remove-agent my-tool                                         # 移除 agent
 ```
 
-#### show-agent — 查看 agent 详情
+> ⚠️ subscribe 是**覆盖**操作，会替换已有的订阅列表。
 
-```bash
-skills-cli config show-agent workbuddy
-```
-
-输出示例：
+**show-agent 输出示例：**
 
 ```
   workbuddy
@@ -399,71 +315,19 @@ skills-cli config show-agent workbuddy
     resolved:      3 skills (subscriptions + project fallback)
 ```
 
-- `path`：全局目录路径
-- `project_path`：项目内相对路径
-- `subscriptions`：该 agent 的全局订阅列表
-- `resolved`：全局 push 时实际生效的 skill 数量
-
-#### subscribe — 设置全局订阅
-
-```bash
-# 通过参数
-skills-cli config subscribe workbuddy QQ邮箱 obsidian-markdown daily-report-assistant
-
-# 通过 --skill flag
-skills-cli config subscribe workbuddy --skill QQ邮箱 --skill obsidian-markdown
-```
-
-> ⚠️ subscribe 是**覆盖**操作，会替换已有的订阅列表。
-
-#### unsubscribe — 清除全局订阅
-
-```bash
-skills-cli config unsubscribe workbuddy
-```
-
-清除后，该 agent 在全局 push 时将不同步任何 skill（除非有项目订阅）。
-
-#### list-agents — 列出所有 agent
-
-```bash
-skills-cli config list-agents
-```
-
-#### remove-agent — 移除 agent
-
-```bash
-skills-cli config remove-agent my-tool
-```
-
 ### 项目管理
 
-#### add-project — 注册项目
-
 ```bash
-# 注册项目并设置每个 agent 的订阅
 skills-cli config add-project ~/my-app \
   --subscription "workbuddy=QQ邮箱+obsidian-markdown" \
-  --subscription "cursor=frontend-design"
+  --subscription "cursor=frontend-design"    # 注册项目并设置订阅
+skills-cli config list-projects              # 列出已注册项目
+skills-cli config remove-project ~/my-app    # 移除项目
 ```
 
 `--subscription` 格式为 `agent=skill1+skill2`，可多次使用。
 
-#### list-projects — 列出已注册项目
-
-```bash
-skills-cli config list-projects
-```
-
-#### remove-project — 移除项目
-
-```bash
-skills-cli config remove-project ~/my-app
-```
-
 ### 同步配置
-
-#### set-sync — 设置默认同步 agent
 
 ```bash
 skills-cli config set-sync --agents workbuddy,trae-cn,opencode
@@ -480,7 +344,7 @@ skills-cli config set-sync --agents workbuddy,trae-cn,opencode
 你有多个 AI agent（WorkBuddy、Trae、OpenCode），想给它们统一管理同一套 skill：
 
 ```bash
-# 1. 安装 skill 并推送到所有 agent
+# 安装 skill 并推送到所有 agent
 skills-cli add vercel-labs/agent-skills --skill frontend-design --global
 
 # 或者先安装，再配置订阅后手动推送
@@ -490,7 +354,7 @@ skills-cli config subscribe trae-cn frontend-design QQ邮箱
 skills-cli config subscribe opencode frontend-design QQ邮箱
 skills-cli push --all
 
-# 2. 后续更新 skill 时
+# 后续更新 skill 时
 skills-cli update
 skills-cli push --all
 ```
@@ -500,7 +364,6 @@ skills-cli push --all
 不同项目需要不同的 skill 组合：
 
 ```bash
-# 1. 注册项目
 skills-cli config add-project ~/obsidian-vault \
   --subscription "workbuddy=QQ邮箱+obsidian-markdown+weekly-review" \
   --subscription "trae-cn=QQ邮箱+obsidian-markdown"
@@ -509,11 +372,8 @@ skills-cli config add-project ~/my-app \
   --subscription "workbuddy=frontend-design+code-review" \
   --subscription "cursor=frontend-design"
 
-# 2. 推送到指定项目
 skills-cli push --project ~/obsidian-vault
 skills-cli push --project ~/my-app
-
-# 3. 推送到所有（全局 + 项目）
 skills-cli push --all
 ```
 
@@ -522,14 +382,9 @@ skills-cli push --all
 在 agent 目录中手动创建了 skill，想纳入中央仓库统一管理：
 
 ```bash
-# 从 agent 目录拉取所有 skill（不过滤订阅）
-skills-cli pull -a cursor
-
-# 拉取指定 skill
-skills-cli pull -a cursor -s my-custom-skill
-
-# 查看目录中的 skill 状态
-skills-cli scan
+skills-cli pull -a cursor                  # 从 agent 目录拉取所有 skill（不过滤订阅）
+skills-cli pull -a cursor -s my-custom-skill  # 拉取指定 skill
+skills-cli scan                            # 查看目录中的 skill 状态
 ```
 
 ---

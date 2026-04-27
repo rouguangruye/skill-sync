@@ -69,6 +69,7 @@ func Execute() {
 	if err := config.EnsureDirs(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 	}
+	registerCompletions()
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
 	}

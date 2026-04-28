@@ -163,29 +163,34 @@ func Pull(targets []SyncTarget, opts SyncOptions) error {
 	}
 
 	for _, t := range targets {
-		skillNames, err := agent.ScanSkillsInDir(t.Dir)
-		if err != nil {
-			fmt.Println(warnStyle.Render(fmt.Sprintf("  Skipping %s (%s): %v", t.AgentName, t.Dir, err)))
-			continue
-		}
-		if len(skillNames) == 0 {
-			continue
-		}
-
-		// Pull does not filter by subscription — the purpose is to collect
-		// skills from agent dirs into central, including unmanaged ones.
-		// Only filter when --skill is explicitly specified.
-		if len(opts.Skills) > 0 {
-			skillNames = filterSkills(skillNames, nil, opts.Skills)
-			if len(skillNames) == 0 {
-				continue
-			}
-		}
-
 		label := t.AgentName
 		if t.Scope == "project" {
 			label = fmt.Sprintf("%s @ %s", t.AgentName, agent.ShortenPath(t.Project))
 		}
+
+		if !dirExists(t.Dir) {
+			fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: directory not found (%s)", label, agent.ShortenPath(t.Dir))))
+			continue
+		}
+
+		skillNames, err := agent.ScanSkillsInDir(t.Dir)
+		if err != nil {
+			fmt.Println(warnStyle.Render(fmt.Sprintf("  Skipping %s (%s): %v", label, t.Dir, err)))
+			continue
+		}
+		if len(skillNames) == 0 {
+			fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: no skills found in %s", label, agent.ShortenPath(t.Dir))))
+			continue
+		}
+
+		if len(opts.Skills) > 0 {
+			skillNames = filterSkills(skillNames, nil, opts.Skills)
+			if len(skillNames) == 0 {
+				fmt.Println(dimStyle.Render(fmt.Sprintf("  Skipping %s: specified skill(s) not found in %s", label, agent.ShortenPath(t.Dir))))
+				continue
+			}
+		}
+
 		fmt.Println(infoStyle.Render(fmt.Sprintf("  Pulling from %s (%d skills)", label, len(skillNames))))
 
 		for _, name := range skillNames {

@@ -5,11 +5,11 @@ import (
 	"os"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/config"
 	"github.com/spf13/cobra"
 )
 
-var Version = "0.1.0"
+var Version = "0.2.0"
 
 var (
 	titleStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Bold(true)
@@ -41,23 +41,23 @@ func showBanner() {
 	fmt.Println()
 	fmt.Println(dimStyle.Render("The open agent skills management tool"))
 	fmt.Println()
-	fmt.Printf("  %s %s  %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli add <source>"), dimStyle.Render("Add a skill from GitHub"))
-	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli find"), dimStyle.Render("Search for skills"))
-	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli list"), dimStyle.Render("List installed skills"))
-	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli scan"), dimStyle.Render("Scan agents (dry-run)"))
-	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli pull"), dimStyle.Render("Pull skills from agents"))
-	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli push"), dimStyle.Render("Push skills to agents"))
+	fmt.Printf("  %s %s  %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync add <source>"), dimStyle.Render("Add a skill from GitHub"))
+	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync find"), dimStyle.Render("Search for skills"))
+	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync list"), dimStyle.Render("List installed skills"))
+	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync scan"), dimStyle.Render("Scan agents (dry-run)"))
+	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync pull"), dimStyle.Render("Pull skills from agents"))
+	fmt.Printf("  %s %s      %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync push"), dimStyle.Render("Push skills to agents"))
 	fmt.Println()
-	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli check"), dimStyle.Render("Check for updates"))
-	fmt.Printf("  %s %s    %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli update"), dimStyle.Render("Update all skills"))
-	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skills-cli config"), dimStyle.Render("Manage configuration"))
+	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync check"), dimStyle.Render("Check for updates"))
+	fmt.Printf("  %s %s    %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync update"), dimStyle.Render("Update all skills"))
+	fmt.Printf("  %s %s     %s\n", dimStyle.Render("$"), textStyle.Render("skill-sync config"), dimStyle.Render("Manage configuration"))
 	fmt.Println()
 	fmt.Printf("  Discover skills at %s\n", textStyle.Render("https://skills.sh/"))
 	fmt.Println()
 }
 
 var rootCmd = &cobra.Command{
-	Use:     "skills-cli",
+	Use:     "skill-sync",
 	Short:   "The open agent skills management tool",
 	Version: Version,
 	Run: func(cmd *cobra.Command, args []string) {

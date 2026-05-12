@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/rushteam/skills-cli/internal/config"
-	syncer "github.com/rushteam/skills-cli/internal/sync"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	syncer "github.com/rouguangruye/skill-sync/internal/sync"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +20,7 @@ var (
 var pushCmd = &cobra.Command{
 	Use:   "push [agent...]",
 	Short: "Push skills from central store to agent directories",
-	Long: `Push skills from the central skills store (~/.skills-cli/skills/) to
+	Long: `Push skills from the central skills store (~/.skill-sync/skills/) to
 global agent directories and/or project-level agent directories.
 
 Agent names can be passed as positional arguments (e.g. push claude cursor)

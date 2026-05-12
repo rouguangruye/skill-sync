@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/config"
 )
 
 type SkillInfo struct {

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	AppDir      = ".skills-cli"
+	AppDir      = ".skill-sync"
 	ConfigFile  = "config.yaml"
 	LockFile    = "skill-lock.json"
 	SkillsDir   = "skills"

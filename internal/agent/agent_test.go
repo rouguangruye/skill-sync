@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/config"
 )
 
 func TestShortenPath(t *testing.T) {

@@ -6,15 +6,15 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/agent"
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/agent"
+	"github.com/rouguangruye/skill-sync/internal/config"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 )
 
 var configCmd = &cobra.Command{
 	Use:   "config",
-	Short: "Manage skills-cli configuration",
+	Short: "Manage skill-sync configuration",
 }
 
 var agentStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
@@ -64,15 +64,15 @@ var (
 
 var configAddAgentCmd = &cobra.Command{
 	Use:   "add-agent [name] [project-path]",
-	Short: "Add a custom agent to ~/.skills-cli/config.yaml",
+	Short: "Add a custom agent to ~/.skill-sync/config.yaml",
 	Long: `Add or overwrite an agent entry under the agents map in the config file.
 
 Provide name and project-level skills path (relative to repo root). If --path
 is omitted, it defaults to ~/<project-path> (same pattern as built-in agents).
 
 Examples:
-  skills-cli config add-agent my-tool .my-tool/skills
-  skills-cli config add-agent my-tool .my-tool/skills --path ~/.config/my-tool/skills`,
+  skill-sync config add-agent my-tool .my-tool/skills
+  skill-sync config add-agent my-tool .my-tool/skills --path ~/.config/my-tool/skills`,
 	Args: cobra.MaximumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		name := addAgentName
@@ -160,7 +160,7 @@ Use --subscription to specify per-agent skill subscriptions in "agent=skill1+ski
 If an agent has no skills listed, it will not sync any skills.
 
 Examples:
-  skills-cli config add-project ~/my-app --subscription "cursor=frontend-design+code" --subscription "workbuddy=obsidian"`,
+  skill-sync config add-project ~/my-app --subscription "cursor=frontend-design+code" --subscription "workbuddy=obsidian"`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if len(addProjectAgentSkills) == 0 {
@@ -237,7 +237,7 @@ var configListProjectsCmd = &cobra.Command{
 		}
 		if len(cfg.Projects) == 0 {
 			fmt.Println(dimStyle.Render("No projects registered."))
-			fmt.Println(dimStyle.Render("Add with: skills-cli config add-project <path>"))
+			fmt.Println(dimStyle.Render("Add with: skill-sync config add-project <path>"))
 			return nil
 		}
 
@@ -335,8 +335,8 @@ The resolved skills combine the agent's own subscriptions with project-level
 subscriptions (used as fallback when the agent has no explicit subscriptions).
 
 Examples:
-  skills-cli config show-agent workbuddy
-  skills-cli config show-agent cursor`,
+  skill-sync config show-agent workbuddy
+  skill-sync config show-agent cursor`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := config.Load()
@@ -345,7 +345,7 @@ Examples:
 		}
 		ag, ok := cfg.Agents[args[0]]
 		if !ok {
-			return fmt.Errorf("agent %q not found. Use 'skills-cli config list-agents' to see all agents", args[0])
+			return fmt.Errorf("agent %q not found. Use 'skill-sync config list-agents' to see all agents", args[0])
 		}
 
 		nameStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("7")).Bold(true)
@@ -386,8 +386,8 @@ are synced to the agent's global directory during push.
 Skills can be passed as positional arguments or via --skill flag.
 
 Examples:
-  skills-cli config subscribe workbuddy QQ邮箱 obsidian daily-report-assistant
-  skills-cli config subscribe cursor --skill frontend-design --skill code-review`,
+  skill-sync config subscribe workbuddy QQ邮箱 obsidian daily-report-assistant
+  skill-sync config subscribe cursor --skill frontend-design --skill code-review`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		agentName := args[0]
@@ -402,7 +402,7 @@ Examples:
 		}
 		ag, ok := cfg.Agents[agentName]
 		if !ok {
-			return fmt.Errorf("agent %q not found. Use 'skills-cli config add-agent' to add it first", agentName)
+			return fmt.Errorf("agent %q not found. Use 'skill-sync config add-agent' to add it first", agentName)
 		}
 
 		ag.Subscriptions = skills
@@ -427,7 +427,7 @@ the agent will rely on project-level subscriptions as fallback, or sync
 no skills if no project subscriptions exist.
 
 Examples:
-  skills-cli config unsubscribe cursor`,
+  skill-sync config unsubscribe cursor`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := config.Load()

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/config"
 )
 
 func TestResolveAgentName(t *testing.T) {

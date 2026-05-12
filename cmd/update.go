@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/config"
-	"github.com/rushteam/skills-cli/internal/registry"
-	"github.com/rushteam/skills-cli/internal/skill"
-	"github.com/rushteam/skills-cli/internal/source"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/registry"
+	"github.com/rouguangruye/skill-sync/internal/skill"
+	"github.com/rouguangruye/skill-sync/internal/source"
 	"github.com/spf13/cobra"
 )
 

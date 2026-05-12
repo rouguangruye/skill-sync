@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/agent"
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/agent"
+	"github.com/rouguangruye/skill-sync/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -74,7 +74,7 @@ func runList(cmd *cobra.Command, args []string) error {
 
 	if len(skills) == 0 {
 		fmt.Println(dimStyle.Render("No skills found."))
-		fmt.Println(dimStyle.Render("Install skills with: skills-cli add <source>"))
+		fmt.Println(dimStyle.Render("Install skills with: skill-sync add <source>"))
 		return nil
 	}
 

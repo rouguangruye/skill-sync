@@ -7,9 +7,9 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/agent"
-	"github.com/rushteam/skills-cli/internal/config"
-	sk "github.com/rushteam/skills-cli/internal/skill"
+	"github.com/rouguangruye/skill-sync/internal/agent"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	sk "github.com/rouguangruye/skill-sync/internal/skill"
 	"github.com/spf13/cobra"
 )
 

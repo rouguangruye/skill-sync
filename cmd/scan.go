@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/agent"
-	"github.com/rushteam/skills-cli/internal/config"
-	"github.com/rushteam/skills-cli/internal/skill"
-	syncer "github.com/rushteam/skills-cli/internal/sync"
+	"github.com/rouguangruye/skill-sync/internal/agent"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/skill"
+	syncer "github.com/rouguangruye/skill-sync/internal/sync"
 	"github.com/spf13/cobra"
 )
 
@@ -124,7 +124,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	if totalNew > 0 || totalModified > 0 {
 		fmt.Println()
-		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skills-cli pull -a <agent>") + dimStyle.Render(" to pull these skills to the central store."))
+		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skill-sync pull -a <agent>") + dimStyle.Render(" to pull these skills to the central store."))
 	}
 	fmt.Println()
 

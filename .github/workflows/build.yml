@@ -43,14 +43,14 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           VERSION="${GITHUB_REF_NAME}-$(echo "$GITHUB_SHA" | cut -c1-7)"
-          OUT="skills-cli-${{ matrix.artifact }}"
+          OUT="skill-sync-${{ matrix.artifact }}"
           go build -trimpath \
-            -ldflags="-s -w -X github.com/rushteam/skills-cli/cmd.Version=${VERSION}" \
+            -ldflags="-s -w -X github.com/rouguangruye/skill-sync/cmd.Version=${VERSION}" \
             -o "$OUT" .
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
-          name: skills-cli-${{ matrix.artifact }}
-          path: skills-cli-${{ matrix.artifact }}
+          name: skill-sync-${{ matrix.artifact }}
+          path: skill-sync-${{ matrix.artifact }}
           if-no-files-found: error

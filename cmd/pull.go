@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/rushteam/skills-cli/internal/config"
-	syncer "github.com/rushteam/skills-cli/internal/sync"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	syncer "github.com/rouguangruye/skill-sync/internal/sync"
 	"github.com/spf13/cobra"
 )
 
@@ -20,16 +20,16 @@ var pullCmd = &cobra.Command{
 	Use:   "pull",
 	Short: "Pull skills from agent directories to central store",
 	Long: `Pull skills from global agent directories and/or project-level agent directories
-into the central skills store (~/.skills-cli/skills/).
+into the central skills store (~/.skill-sync/skills/).
 
 You must specify at least one target with --agent or --project.
 Use --skill to pull only specific skills from the target.
 
 Examples:
-  skills-cli pull -a cursor              Pull all skills from cursor's global dir
-  skills-cli pull -p ~/myproject         Pull all skills from project's agent dirs
-  skills-cli pull -a cursor -s QQ邮箱    Pull specific skill from cursor
-  skills-cli pull -p ~/myproject -s QQ邮箱  Pull specific skill from project`,
+  skill-sync pull -a cursor              Pull all skills from cursor's global dir
+  skill-sync pull -p ~/myproject         Pull all skills from project's agent dirs
+  skill-sync pull -a cursor -s QQ邮箱    Pull specific skill from cursor
+  skill-sync pull -p ~/myproject -s QQ邮箱  Pull specific skill from project`,
 	RunE: runPull,
 }
 

@@ -1,4 +1,4 @@
-module github.com/rushteam/skills-cli
+module github.com/rouguangruye/skill-sync
 
 go 1.24.0
 

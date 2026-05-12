@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/registry"
+	"github.com/rouguangruye/skill-sync/internal/registry"
 	"github.com/spf13/cobra"
 )
 
@@ -43,7 +43,7 @@ func findNonInteractive(query string) error {
 
 	cyanStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("6"))
 	fmt.Println()
-	fmt.Println(dimStyle.Render("Install with") + " skills-cli add <source>")
+	fmt.Println(dimStyle.Render("Install with") + " skill-sync add <source>")
 	fmt.Println()
 
 	for _, s := range results {

@@ -5,26 +5,26 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/rushteam/skills-cli/internal/agent"
-	"github.com/rushteam/skills-cli/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/agent"
+	"github.com/rouguangruye/skill-sync/internal/config"
 	"github.com/spf13/cobra"
 )
 
 var completionCmd = &cobra.Command{
 	Use:   "completion [bash|zsh|fish|powershell]",
 	Short: "Generate shell completion script",
-	Long: `Generate shell completion script for skills-cli.
+	Long: `Generate shell completion script for skill-sync.
 
 To load completions:
 
 Bash:
-  $ source <(skills-cli completion bash)
+  $ source <(skill-sync completion bash)
 
   To load completions for each session, execute once:
   Linux:
-    $ skills-cli completion bash > /etc/bash_completion.d/skills-cli
+    $ skill-sync completion bash > /etc/bash_completion.d/skill-sync
   macOS:
-    $ skills-cli completion bash > $(brew --prefix)/etc/bash_completion.d/skills-cli
+    $ skill-sync completion bash > $(brew --prefix)/etc/bash_completion.d/skill-sync
 
 Zsh:
   If shell completion is not already enabled in your environment,
@@ -32,21 +32,21 @@ Zsh:
   $ echo "autoload -U compinit; compinit" >> ~/.zshrc
 
   To load completions for each session, execute once:
-  $ skills-cli completion zsh > "${fpath[1]}/_skills-cli"
+  $ skill-sync completion zsh > "${fpath[1]}/_skill-sync"
 
   You will need to start a new shell for this setup to take effect.
 
 Fish:
-  $ skills-cli completion fish | source
+  $ skill-sync completion fish | source
 
   To load completions for each session, execute once:
-  $ skills-cli completion fish > ~/.config/fish/completions/skills-cli.fish
+  $ skill-sync completion fish > ~/.config/fish/completions/skill-sync.fish
 
 PowerShell:
-  PS> skills-cli completion powershell | Out-String | Invoke-Expression
+  PS> skill-sync completion powershell | Out-String | Invoke-Expression
 
   To load completions for every new session, run:
-  PS> skills-cli completion powershell > skills-cli.ps1
+  PS> skill-sync completion powershell > skill-sync.ps1
   and source this file from your PowerShell profile.
 `,
 	DisableFlagsInUseLine: true,

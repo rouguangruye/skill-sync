@@ -82,7 +82,7 @@ Describe the scenarios where this skill should be used.
 	fmt.Printf("  2. Update the %s and %s in the frontmatter\n", textStyle.Render("name"), textStyle.Render("description"))
 	fmt.Println()
 	fmt.Println(dimStyle.Render("Publishing:"))
-	fmt.Printf("  Push to a repo, then %s\n", textStyle.Render("skills-cli add <owner>/<repo>"))
+	fmt.Printf("  Push to a repo, then %s\n", textStyle.Render("skill-sync add <owner>/<repo>"))
 	fmt.Println()
 	return nil
 }

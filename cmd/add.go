@@ -8,10 +8,10 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/config"
-	"github.com/rushteam/skills-cli/internal/skill"
-	"github.com/rushteam/skills-cli/internal/source"
-	syncer "github.com/rushteam/skills-cli/internal/sync"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/skill"
+	"github.com/rouguangruye/skill-sync/internal/source"
+	syncer "github.com/rouguangruye/skill-sync/internal/sync"
 	"github.com/spf13/cobra"
 )
 
@@ -28,10 +28,10 @@ var addCmd = &cobra.Command{
 	Use:   "add <source>",
 	Short: "Install a skill from GitHub, GitLab, or local path",
 	Long: `Install skills from various sources:
-  skills-cli add owner/repo              # GitHub shorthand
-  skills-cli add https://github.com/o/r  # GitHub URL
-  skills-cli add ./local-skills          # Local path
-  skills-cli add owner/repo --skill name # Specific skill`,
+  skill-sync add owner/repo              # GitHub shorthand
+  skill-sync add https://github.com/o/r  # GitHub URL
+  skill-sync add ./local-skills          # Local path
+  skill-sync add owner/repo --skill name # Specific skill`,
 	Args: cobra.ExactArgs(1),
 	RunE: runAdd,
 }

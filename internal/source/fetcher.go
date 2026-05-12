@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/rushteam/skills-cli/internal/skill"
+	"github.com/rouguangruye/skill-sync/internal/skill"
 )
 
 func FetchSkills(ps ParsedSource) (string, []*skill.Skill, error) {
@@ -23,7 +23,7 @@ func FetchSkills(ps ParsedSource) (string, []*skill.Skill, error) {
 		return ps.LocalPath, skills, nil
 	}
 
-	tmpDir, err := os.MkdirTemp("", "skills-cli-*")
+	tmpDir, err := os.MkdirTemp("", "skill-sync-*")
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to create temp dir: %w", err)
 	}

@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/rushteam/skills-cli/internal/config"
-	"github.com/rushteam/skills-cli/internal/registry"
+	"github.com/rouguangruye/skill-sync/internal/config"
+	"github.com/rouguangruye/skill-sync/internal/registry"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +23,7 @@ func runCheck(cmd *cobra.Command, args []string) error {
 
 	if len(lock.Skills) == 0 {
 		fmt.Println(dimStyle.Render("No skills tracked in lock file."))
-		fmt.Println(dimStyle.Render("Install skills with: skills-cli add <source>"))
+		fmt.Println(dimStyle.Render("Install skills with: skill-sync add <source>"))
 		return nil
 	}
 
@@ -63,7 +63,7 @@ func runCheck(cmd *cobra.Command, args []string) error {
 			fmt.Printf("  %s %s\n", cyanStyle.Render("↑"), name)
 		}
 		fmt.Println()
-		fmt.Println(dimStyle.Render("Run ") + textStyle.Render("skills-cli update") + dimStyle.Render(" to update all skills"))
+		fmt.Println(dimStyle.Render("Run ") + textStyle.Render("skill-sync update") + dimStyle.Render(" to update all skills"))
 	}
 
 	if len(skipped) > 0 {

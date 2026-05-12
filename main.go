@@ -1,6 +1,6 @@
 package main
 
-import "github.com/rushteam/skills-cli/cmd"
+import "github.com/rouguangruye/skill-sync/cmd"
 
 func main() {
 	cmd.Execute()

@@ -5,54 +5,28 @@
 ## 安装
 
 ```bash
-go install github.com/rouguangruye/skill-sync@latest
-```
-
-或从源码构建：
-
-```bash
 git clone https://github.com/rouguangruye/skill-sync.git
 cd skill-sync
-go install .
+chmod +x install.sh
+./install.sh
+```
+
+安装脚本会自动：
+- 安装 skill-sync 到 `$GOPATH/bin`
+- 检测你的 Shell 类型（zsh、bash、fish）
+- 安装 Shell 自动补全脚本
+
+安装完成后，重新加载 Shell 配置即可使用补全功能：
+
+```bash
+source ~/.zshrc  # zsh
+source ~/.bashrc # bash
 ```
 
 验证安装：
 
 ```bash
 skill-sync version
-```
-
-### 启用 Shell 自动补全
-
-安装后建议启用 Tab 补全，输入命令时自动提示子命令、flag 和动态参数（agent 名、skill 名、项目路径等）。
-
-**Zsh（macOS 默认）：**
-
-```bash
-mkdir -p ~/.zfunc
-skill-sync completion zsh > ~/.zfunc/_skill-sync
-```
-
-确保 `~/.zshrc` 中包含：
-
-```zsh
-fpath+=(~/.zfunc)
-autoload -Uz compinit && compinit
-```
-
-然后执行 `source ~/.zshrc` 或重新打开终端。
-
-**Bash：**
-
-```bash
-skill-sync completion bash > $(brew --prefix)/etc/bash_completion.d/skill-sync
-source ~/.bashrc
-```
-
-**Fish：**
-
-```bash
-skill-sync completion fish > ~/.config/fish/completions/skill-sync.fish
 ```
 
 ---

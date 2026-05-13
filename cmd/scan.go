@@ -60,8 +60,10 @@ func runScan(cmd *cobra.Command, args []string) error {
 	modifiedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("3")).Bold(true)
 	syncedStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
 	warnStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
+	centralOnlyStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("5")).Bold(true)
 
 	var totalSkills, totalNew, totalModified, totalSynced int
+	agentSkillSet := make(map[string]bool)
 
 	for _, t := range targets {
 		skillNames, err := agent.ScanSkillsInDir(t.Dir)
@@ -84,6 +86,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 		for _, name := range skillNames {
 			totalSkills++
+			agentSkillSet[name] = true
 			srcDir := filepath.Join(t.Dir, name)
 			dstDir := filepath.Join(centralDir, name)
 
@@ -109,6 +112,31 @@ func runScan(cmd *cobra.Command, args []string) error {
 		fmt.Println()
 	}
 
+	centralSkills, _ := agent.ScanSkillsInDir(centralDir)
+	var centralOnlySkills []string
+	for _, name := range centralSkills {
+		if !agentSkillSet[name] {
+			centralOnlySkills = append(centralOnlySkills, name)
+		}
+	}
+
+	fmt.Println(titleStyle.Render("  [central] Central Store"))
+	fmt.Println(dimStyle.Render(fmt.Sprintf("  %s", agent.ShortenPath(centralDir))))
+	fmt.Println()
+
+	if len(centralSkills) == 0 {
+		fmt.Println(dimStyle.Render("    (empty)"))
+	} else {
+		for _, name := range centralSkills {
+			if agentSkillSet[name] {
+				fmt.Printf("    %s   %s\n", syncedStyle.Render("OK "), textStyle.Render(name))
+			} else {
+				fmt.Printf("    %s  %s\n", centralOnlyStyle.Render("CTR"), textStyle.Render(name))
+			}
+		}
+	}
+	fmt.Println()
+
 	fmt.Println(dimStyle.Render("  ─────────────────────────────"))
 	fmt.Printf("  Total: %s  ", textStyle.Render(fmt.Sprintf("%d skill(s)", totalSkills)))
 	if totalNew > 0 {
@@ -121,10 +149,16 @@ func runScan(cmd *cobra.Command, args []string) error {
 		fmt.Printf("%s", syncedStyle.Render(fmt.Sprintf("%d synced", totalSynced)))
 	}
 	fmt.Println()
+	if len(centralOnlySkills) > 0 {
+		fmt.Printf("  Central: %s\n", centralOnlyStyle.Render(fmt.Sprintf("%d only in central store", len(centralOnlySkills))))
+	}
 
 	if totalNew > 0 || totalModified > 0 {
 		fmt.Println()
 		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skill-sync pull -a <agent>") + dimStyle.Render(" to pull these skills to the central store."))
+	}
+	if len(centralOnlySkills) > 0 {
+		fmt.Println(dimStyle.Render("  Run ") + textStyle.Render("skill-sync push -a <agent>") + dimStyle.Render(" to push central skills to agent directories."))
 	}
 	fmt.Println()
 

@@ -14,6 +14,12 @@ func CopyDir(src, dst string) error {
 		if err != nil {
 			return err
 		}
+		if shouldIgnoreEntry(info.Name()) {
+			if info.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
 		rel, err := filepath.Rel(src, path)
 		if err != nil {
 			return err

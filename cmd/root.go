@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var Version = "0.2.0"
+var Version = "0.3.0"
 
 var (
 	titleStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Bold(true)
@@ -95,5 +95,6 @@ func init() {
 	rootCmd.AddCommand(initSkillCmd)
 	rootCmd.AddCommand(removeCmd)
 	rootCmd.AddCommand(configCmd)
+	rootCmd.AddCommand(serveCmd)
 	rootCmd.AddCommand(versionCmd)
 }

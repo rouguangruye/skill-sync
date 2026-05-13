@@ -2,7 +2,8 @@
 
 set -e
 
-INSTALL_SCRIPT_VERSION="1.0.0"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALL_SCRIPT_VERSION=$(grep '^var Version = ' "$SCRIPT_DIR/cmd/root.go" | sed 's/.*"\(.*\)".*/\1/')
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -100,7 +101,7 @@ main() {
     echo -e "  ${BLUE}Installer v${INSTALL_SCRIPT_VERSION}${NC}"
     echo
     
-    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    cd "$SCRIPT_DIR"
     
     info "Installing skill-sync..."
     
@@ -108,8 +109,6 @@ main() {
         error "Go is not installed. Please install Go first: https://golang.org/doc/install"
         exit 1
     fi
-    
-    cd "$SCRIPT_DIR"
     
     if go install .; then
         success "skill-sync installed successfully"

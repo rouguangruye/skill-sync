@@ -170,13 +170,31 @@ func ListSkillFiles(skillDir string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		if !info.IsDir() {
-			rel, _ := filepath.Rel(skillDir, path)
-			files = append(files, rel)
+		if info.IsDir() {
+			if shouldIgnoreEntry(info.Name()) {
+				return filepath.SkipDir
+			}
+			return nil
 		}
+		if shouldIgnoreEntry(info.Name()) {
+			return nil
+		}
+		rel, _ := filepath.Rel(skillDir, path)
+		files = append(files, rel)
 		return nil
 	})
 	return files, err
+}
+
+var defaultIgnoreNames = map[string]bool{
+	".DS_Store":   true,
+	"Thumbs.db":   true,
+	"desktop.ini": true,
+	".git":        true,
+}
+
+func shouldIgnoreEntry(name string) bool {
+	return defaultIgnoreNames[name]
 }
 
 func fileExists(path string) bool {

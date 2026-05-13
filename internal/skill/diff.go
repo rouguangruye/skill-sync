@@ -112,27 +112,109 @@ func FormatDiff(diffs []FileDiff) string {
 
 func renderUnifiedDiff(oldText, newText string) string {
 	dmp := difflib.New()
-	diffs := dmp.DiffMain(oldText, newText, true)
-	diffs = dmp.DiffCleanupSemantic(diffs)
 
-	var sb strings.Builder
-	for _, diff := range diffs {
-		lines := strings.Split(diff.Text, "\n")
-		for i, line := range lines {
-			if i == len(lines)-1 && line == "" {
+	chars1, chars2, lineArray := dmp.DiffLinesToChars(oldText, newText)
+	lineDiffs := dmp.DiffMain(chars1, chars2, false)
+	lineDiffs = dmp.DiffCharsToLines(lineDiffs, lineArray)
+
+	type lineEntry struct {
+		op   difflib.Operation
+		text string
+	}
+
+	var entries []lineEntry
+	for _, d := range lineDiffs {
+		lines := strings.Split(d.Text, "\n")
+		for i, l := range lines {
+			if i == len(lines)-1 && l == "" {
 				continue
 			}
-			switch diff.Type {
-			case difflib.DiffInsert:
-				sb.WriteString(addStyle.Render(fmt.Sprintf("    + %s", line)))
-			case difflib.DiffDelete:
-				sb.WriteString(removeStyle.Render(fmt.Sprintf("    - %s", line)))
+			entries = append(entries, lineEntry{op: d.Type, text: l})
+		}
+	}
+
+	if len(entries) == 0 {
+		return ""
+	}
+
+	const contextSize = 3
+
+	show := make([]bool, len(entries))
+	for i, e := range entries {
+		if e.op != difflib.DiffEqual {
+			for j := i - contextSize; j <= i+contextSize; j++ {
+				if j >= 0 && j < len(entries) {
+					show[j] = true
+				}
+			}
+		}
+	}
+
+	var sb strings.Builder
+	oldLine, newLine := 1, 1
+	inHunk := false
+	var hunkOldStart, hunkNewStart, hunkOldCount, hunkNewCount int
+	var hunkEntries []lineEntry
+
+	flushHunk := func() {
+		if len(hunkEntries) == 0 {
+			return
+		}
+		sb.WriteString(dimStyle.Render(fmt.Sprintf("    @@ -%d,%d +%d,%d @@", hunkOldStart, hunkOldCount, hunkNewStart, hunkNewCount)))
+		sb.WriteByte('\n')
+		for _, e := range hunkEntries {
+			switch e.op {
 			case difflib.DiffEqual:
-				sb.WriteString(dimStyle.Render(fmt.Sprintf("      %s", line)))
+				sb.WriteString(dimStyle.Render(fmt.Sprintf("      %s", e.text)))
+			case difflib.DiffDelete:
+				sb.WriteString(removeStyle.Render(fmt.Sprintf("    - %s", e.text)))
+			case difflib.DiffInsert:
+				sb.WriteString(addStyle.Render(fmt.Sprintf("    + %s", e.text)))
 			}
 			sb.WriteByte('\n')
 		}
 	}
+
+	for i, e := range entries {
+		if show[i] {
+			if !inHunk {
+				if len(hunkEntries) > 0 {
+					flushHunk()
+					hunkEntries = nil
+				}
+				hunkOldStart = oldLine
+				hunkNewStart = newLine
+				hunkOldCount = 0
+				hunkNewCount = 0
+				inHunk = true
+			}
+			hunkEntries = append(hunkEntries, e)
+			switch e.op {
+			case difflib.DiffEqual:
+				hunkOldCount++
+				hunkNewCount++
+			case difflib.DiffDelete:
+				hunkOldCount++
+			case difflib.DiffInsert:
+				hunkNewCount++
+			}
+		} else if inHunk {
+			inHunk = false
+		}
+
+		switch e.op {
+		case difflib.DiffEqual:
+			oldLine++
+			newLine++
+		case difflib.DiffDelete:
+			oldLine++
+		case difflib.DiffInsert:
+			newLine++
+		}
+	}
+
+	flushHunk()
+
 	return sb.String()
 }
 
@@ -143,6 +225,12 @@ func collectFiles(dir string) (map[string]string, error) {
 			return err
 		}
 		if info.IsDir() {
+			if shouldIgnoreEntry(info.Name()) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if shouldIgnoreEntry(info.Name()) {
 			return nil
 		}
 		rel, _ := filepath.Rel(dir, path)
